@@ -49,46 +49,64 @@ const meAv = (cls = '') => S.photo ? `<span class="avatar photo ${cls}" style="b
 /* ================= garment sketch (flat drawing, coloured from the spec) ================= */
 const COLS = { navy: '#1E2A3F', orange: '#E8711C', 'royal blue': '#2348B8', blue: '#2348B8', red: '#C8202A', green: '#2F7D4F', yellow: '#D9DE2A', khaki: '#B59B6A', grey: '#8A8F98', black: '#26262A', maroon: '#7A1F2B', white: '#F4F4F2' };
 const colLabel = hex => (Object.entries(COLS).find(([, v]) => v === hex) || ['custom'])[0].replace(/^\w/, c => c.toUpperCase());
-const P_COV = 'M88 20 L70 26 L48 36 L36 120 L50 124 L60 70 L62 140 L64 250 L94 250 L100 150 L106 250 L136 250 L138 140 L140 70 L150 124 L164 120 L152 36 L130 26 L112 20 Q100 28 88 20 Z';
-const P_TOP = h => `M88 20 L70 26 L48 36 L36 120 L50 124 L60 70 L60 ${h} L140 ${h} L140 70 L150 124 L164 120 L152 36 L130 26 L112 20 Q100 28 88 20 Z`;
-const P_TR = 'M63 128 L137 128 L136 250 L106 250 L100 152 L94 250 L64 250 Z';
+/* flat technical drawing, coloured from the spec: soft silhouette, darker-shade outlines, side shading, folds */
+const shade = (h, k) => { const n = parseInt(h.slice(1), 16), f = x => Math.max(0, Math.min(255, Math.round(k < 0 ? x + (255 - x) * -k : x * (1 - k)))).toString(16).padStart(2, '0'); return '#' + f(n >> 16) + f(n >> 8 & 255) + f(n & 255); };
+const UP_L = 'M132 30 Q114 35 96 44 C84 52 75 80 71 110 L60 190 L85 195 L101 117';
+const UP_R = 'L215 195 L240 190 L229 110 C225 80 216 52 204 44 Q186 35 168 30 Z';
+const P_COV = UP_L + ' C101 150 99 180 99 205 C100 280 102 340 104 402 L143 402 L150 248 L157 402 L196 402 C198 340 200 280 201 205 C201 180 199 150 199 117 ' + UP_R;
+const P_TOP = h => UP_L + ` C101 150 99 ${h - 30} 98 ${h} L202 ${h} C201 ${h - 30} 199 150 199 117 ` + UP_R;
+const P_TR = 'M99 194 L201 194 C201 280 199 340 196 402 L157 402 L150 248 L143 402 L104 402 C102 340 100 280 99 194 Z';
 let SKN = 0;
 function sketch(sp, type, view = 'front', calls = false, cls = 'gs') {
-  const k = 'k' + (++SKN), m = sp.col[0], c = sp.col[1] || m, T = sp.tape || [], cov = type === 'coverall', hasTr = type === 'set' || type === 'jset', hem = type === 'set' ? 142 : 136, front = view === 'front';
-  const tape = (y, x1, x2) => `<rect x="${x1}" y="${y}" width="${x2 - x1}" height="6" fill="#C9CDD3"/><rect x="${x1}" y="${y + 2.4}" width="${x2 - x1}" height="1.2" fill="#F5F6F8"/>`;
-  const legsTape = T.includes('legs') ? tape(214, 55, 145) : '';
-  let tt = (T.includes('chest') ? tape(60, 55, 145) : '') + (T.includes('arms') ? tape(98, 28, 61) + tape(98, 139, 172) : '') + (T.includes('shoulders') ? '<rect x="74" y="18" width="5" height="42" fill="#C9CDD3"/><rect x="121" y="18" width="5" height="42" fill="#C9CDD3"/>' : '') + (cov ? legsTape : '');
-  const topP = cov ? P_COV : P_TOP(hem);
-  const contrast = `<rect x="0" y="0" width="200" height="${front ? 46 : 50}" fill="${c}"/><rect x="28" y="112" width="32" height="20" fill="${c}"/><rect x="140" y="112" width="32" height="20" fill="${c}"/>` + (type === 'jset' ? `<rect x="55" y="${hem - 9}" width="90" height="9" fill="${c}"/>` : '');
-  const line = 'fill="none" stroke="#1c1c1e" stroke-opacity=".55" stroke-width="1"';
+  const k = 'k' + (++SKN), m = sp.col[0], c = sp.col[1] || m, T = sp.tape || [], cov = type === 'coverall', hasTr = type === 'set' || type === 'jset', shirt = type === 'set', hem = shirt ? 226 : 214, front = view === 'front';
+  const ol = shade(m, .42), sl = shade(m, .22), st = `fill="none" stroke="${ol}" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"`, dash = `fill="none" stroke="${sl}" stroke-width=".7" stroke-dasharray="2 1.6"`;
+  const tape = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#C8CCD2" stroke="#9CA2AB" stroke-width=".5"/><rect x="${x}" y="${y + h / 2 - .9}" width="${w}" height="1.8" fill="#E9ECEF"/>`;
+  const gr = `<linearGradient id="${k}g" gradientUnits="userSpaceOnUse" x1="55" y1="0" x2="245" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".2"/><stop offset=".26" stop-color="#000" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".07"/><stop offset=".76" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient>`;
+  const shadeR = `<rect x="0" y="0" width="300" height="420" fill="url(#${k}g)"/>`;
+  const legTape = T.includes('legs') ? tape(90, 368, 120, 10) : '';
+  const upTape = (T.includes('shoulders') ? tape(112, 33, 9, 31) + tape(179, 33, 9, 31) : '') + (T.includes('arms') ? tape(50, 100, 51, 10) + tape(199, 100, 51, 10) : '') + (T.includes('chest') ? tape(99, 108, 102, 9) : '');
+  const contrast = c === m ? '' : `<path d="M0 0 H300 V54 Q150 60 0 54 Z" fill="${c}"/><rect x="50" y="182" width="42" height="20" fill="${c}"/><rect x="208" y="182" width="42" height="20" fill="${c}"/>` + (type === 'jset' ? `<rect x="90" y="${hem - 11}" width="120" height="11" fill="${c}"/>` : '');
+  const folds = `<g fill="none" stroke="${ol}" stroke-opacity=".28" stroke-width=".8" stroke-linecap="round"><path d="M66 142 Q75 148 88 143"/><path d="M212 143 Q225 148 234 142"/><path d="M74 72 Q80 86 78 98"/><path d="M226 72 Q220 86 222 98"/></g>`;
+  const legFolds = `<g fill="none" stroke="${ol}" stroke-opacity=".28" stroke-width=".8" stroke-linecap="round"><path d="M112 300 Q123 306 138 301"/><path d="M162 301 Q177 306 188 300"/><path d="M141 254 Q146 266 147 284"/><path d="M159 254 Q154 266 153 284"/></g>`;
   const logoF = sp.logo && !/^none/i.test(sp.logo), logoB = logoF && /back/i.test(sp.logo);
   let det = '';
+  /* collar */
+  if (cov || !front) det += `<path d="M131 32 L130 19 Q150 13 170 19 L169 32 Q150 27 131 32 Z" fill="${m}" ${st}/><path d="M131 26 Q150 21 169 26" ${dash}/>`;
+  else det += `<path d="M150 30 L131 18 L124 31 L140 47 Z" fill="${c === m ? m : m}" ${st}/><path d="M150 30 L169 18 L176 31 L160 47 Z" fill="${m}" ${st}/>`;
   if (front) {
-    det += `<path d="M88 20 L94 34 L100 26 L106 34 L112 20" fill="${m}" stroke="#1c1c1e" stroke-opacity=".6" stroke-width="1"/>`;
-    det += `<path d="M100 27 V${cov ? 148 : hem}" ${line} stroke-dasharray="3 2"/>`;
-    det += `<g ${line}><rect x="67" y="50" width="20" height="18" rx="1.5"/><path d="M67 55.5 H87"/><rect x="113" y="50" width="20" height="18" rx="1.5"/><path d="M113 55.5 H133"/></g>`;
-    if (logoF) det += `<rect x="114" y="40" width="18" height="7" rx="2" fill="#fff" stroke="#1c1c1e" stroke-opacity=".4" stroke-width=".7"/><rect x="117" y="42.6" width="12" height="1.8" rx=".9" fill="#E3141B"/>`;
+    det += `<path d="M150 31 V${cov ? 242 : hem}" ${st}/><path d="M155.5 32 V${cov ? 238 : hem - 2}" ${dash}/>`;
+    if (!cov) det += [52, 82, 112, 142, 172, 202].filter(y => y < hem - 6).map(y => `<circle cx="152.7" cy="${y}" r="1.5" fill="${ol}"/>`).join('');
+    det += [110, 158].map(x => `<path d="M${x + 2} 76 H${x + 30} V103 H${x + 2} Z" fill="${m}" ${st}/><path d="M${x + 16} 82 V103" ${dash}/><path d="M${x} 69 H${x + 34} V80 Q${x + 17} 84 ${x} 80 Z" fill="${m}" ${st}/><path d="M${x + 1.5} 77 Q${x + 17} 80.5 ${x + 32.5} 77" ${dash}/><circle cx="${x + 17}" cy="79" r="1.4" fill="${ol}"/>`).join('');
+    if (logoF) det += `<rect x="165" y="57" width="22" height="8" rx="1.5" fill="#fff" stroke="${ol}" stroke-width=".6"/><rect x="169" y="60" width="14" height="2" rx="1" fill="#E3141B"/>`;
   } else {
-    det += `<path d="M88 20 Q100 26 112 20" ${line}/><path d="M60 46 H140" ${line} stroke-dasharray="3 2"/>`;
-    if (logoB) det += `<rect x="78" y="58" width="44" height="14" rx="3" fill="#fff" stroke="#1c1c1e" stroke-opacity=".4" stroke-width=".7"/><rect x="84" y="63.5" width="32" height="3" rx="1.5" fill="#E3141B"/>`;
+    det += `<path d="M98 58 Q150 64 202 58" ${st}/><path d="M98 61.5 Q150 67.5 202 61.5" ${dash}/>`;
+    if (logoB) det += `<rect x="122" y="80" width="56" height="17" rx="2" fill="#fff" stroke="${ol}" stroke-width=".6"/><rect x="130" y="86.5" width="40" height="4" rx="2" fill="#E3141B"/>`;
   }
-  if (cov) det += `<g ${line}><path d="M61 105 H139"/><rect x="64" y="170" width="10" height="26" rx="1"/><rect x="126" y="170" width="10" height="26" rx="1"/></g>`;
+  /* cuffs */
+  det += `<path d="M61.5 182 L86 186.5" ${st}/><path d="M214 186.5 L238.5 182" ${st}/><circle cx="80" cy="191" r="1.4" fill="${ol}"/><circle cx="220" cy="191" r="1.4" fill="${ol}"/>`;
+  if (cov) {
+    det += `<path d="M99.5 202 Q150 207 200.5 202" ${st}/><path d="M100 205.5 Q150 210.5 200 205.5" ${dash}/><g stroke="${ol}" stroke-opacity=".5" stroke-width=".7">${[104, 108, 112, 188, 192, 196].map(x => `<path d="M${x} 198 V208"/>`).join('')}</g>`;
+    det += front ? `<path d="M104 214 L111 238" ${st}/><path d="M196 214 L189 238" ${st}/><path d="M185 262 H200 V304 H185 Z" fill="${m}" ${st}/><path d="M184 257 H201 V268 Q192.5 271 184 268 Z" fill="${m}" ${st}/>` : `<path d="M112 228 H138 V256 H112 Z" ${st}/><path d="M162 228 H188 V256 H162 Z" ${st}/>`;
+    det += `<path d="M105 396 H143 M157 396 H195" ${dash}/>`;
+  } else det += `<path d="M98.5 ${hem - 6} H201.5" ${dash}/>`;
   let tr = '';
   if (hasTr) {
-    const cargo = type === 'jset' ? `<rect x="63" y="168" width="11" height="28" fill="${c}" stroke="#1c1c1e" stroke-opacity=".5" stroke-width=".8"/><rect x="126" y="168" width="11" height="28" fill="${c}" stroke="#1c1c1e" stroke-opacity=".5" stroke-width=".8"/>` : `<g ${line}><rect x="63" y="168" width="11" height="28" rx="1"/><rect x="126" y="168" width="11" height="28" rx="1"/></g>`;
-    tr = `<clipPath id="${k}t"><path d="${P_TR}"/></clipPath><path d="${P_TR}" fill="${m}"/><g clip-path="url(#${k}t)">${legsTape}</g>${cargo}<path d="${P_TR}" fill="none" stroke="#1c1c1e" stroke-opacity=".7" stroke-width="1.2" stroke-linejoin="round"/>`;
+    const pf = type === 'jset' ? c : m;
+    const cargo = [100.5, 184.5].map(x => `<path d="M${x} 262 H${x + 15} V304 H${x} Z" fill="${pf}" ${st}/><path d="M${x - 1} 257 H${x + 16} V268 Q${x + 7.5} 271 ${x - 1} 268 Z" fill="${pf}" ${st}/>`).join('');
+    tr = `<clipPath id="${k}t"><path d="${P_TR}"/></clipPath><path d="${P_TR}" fill="${m}"/><g clip-path="url(#${k}t)">${legTape}${legFolds}${shadeR}</g><path d="${P_TR}" ${st} stroke-width="1.2"/><path d="M150 ${hem} V246" ${st}/>${front ? cargo : ''}<path d="M105 396 H143 M157 396 H195" ${dash}/>`;
   }
+  const topP = cov ? P_COV : P_TOP(hem);
   let cl = '';
   if (calls && front) {
-    const pts = [[100, 24], [100, 92], [77, 59]];
-    if (T.length) pts.push(T.includes('arms') ? [44, 101] : T.includes('chest') ? [146, 63] : [79, 217]);
-    pts.push([42, 124]);
-    if (hasTr || cov) pts.push([131, 182]);
-    if (logoF) pts.push([123, 37]);
-    cl = pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="6.2" fill="#E3141B" stroke="#fff" stroke-width="1.2"/><text x="${x}" y="${y + 2.6}" font-size="7.5" font-weight="700" text-anchor="middle" fill="#fff" font-family="Arial">${i + 1}</text>`).join('');
+    const pts = [[150, 16], [150, 160], [126, 90]];
+    if (T.length) pts.push(T.includes('arms') ? [62, 105] : T.includes('shoulders') ? [116, 48] : T.includes('chest') ? [180, 112] : [125, 373]);
+    pts.push([66, 194]);
+    if (hasTr || cov) pts.push([192, 284]);
+    if (logoF) pts.push([176, 50]);
+    cl = pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="7.5" fill="#E3141B" stroke="#fff" stroke-width="1.4"/><text x="${x}" y="${y + 3}" font-size="9" font-weight="700" text-anchor="middle" fill="#fff" font-family="Arial">${i + 1}</text>`).join('');
   }
-  const vb = cls === 'mini' ? (hasTr || cov ? '18 10 164 246' : '18 10 164 140') : type === 'jacket' ? '0 0 200 160' : '0 0 200 260';
-  return `<svg class="${cls}" viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${tr}<clipPath id="${k}"><path d="${topP}"/></clipPath><path d="${topP}" fill="${m}"/><g clip-path="url(#${k})">${contrast}${tt}</g><path d="${topP}" fill="none" stroke="#1c1c1e" stroke-opacity=".7" stroke-width="1.2" stroke-linejoin="round"/>${det}${cl}</svg>`;
+  const vb = type === 'jacket' ? '44 6 212 210' : '44 6 212 404';
+  return `<svg class="${cls}" viewBox="${vb}" xmlns="http://www.w3.org/2000/svg"><defs>${gr}</defs>${tr}<clipPath id="${k}"><path d="${topP}"/></clipPath><path d="${topP}" fill="${m}"/><g clip-path="url(#${k})">${contrast}${upTape}${cov ? legTape + legFolds : ''}${folds}${shadeR}</g><path d="${topP}" ${st} stroke-width="1.2"/>${det}${cl}</svg>`;
 }
 const calloutText = (sp, type) => {
   const T = sp.tape || [], l = [['Collar', type === 'coverall' ? 'Stand collar, 2-ply' : 'Shirt collar with stand'], ['Closure', sp.closure], ['Chest pockets', sp.pockets]];
@@ -675,6 +693,7 @@ const DEMOS = {
   ask: () => { $('#ask-in').value = 'navy and orange, add vertical shoulder tape'; ACT.ask({ dataset: {} }); },
   draft: () => { $('#n-text').value = 'Need 8 cal arc flash coverall, royal blue with red contrast, tape on arms and legs, company logo on chest and back, 75 nos'; ACT.aiDraft(); },
   done: () => { $('#n-text').value = 'Need 8 cal arc flash coverall, royal blue with red contrast, tape on arms and legs, company logo on chest and back, 75 nos'; ACT.aiDraft(); },
+  ref: () => { $('#n-text').value = 'IFR coverall, red, reflective tape on arms and legs and vertical on shoulders, zip front, logo on chest, 100 nos'; ACT.aiDraft(); },
   p2: () => { const sc = $('.screen .scroll'); sc.scrollTop = sc.scrollHeight; },
   edit: () => ACT.tpEdit({ dataset: { f: 'colName' } }),
 };
