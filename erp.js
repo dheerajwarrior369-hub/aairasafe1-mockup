@@ -94,8 +94,8 @@ R2(/^\/$/, () => {
   const att = (c, icon, n, l, g) => `<div class="att" data-go="${g}"><span class="ai bg-${c}">${ic(icon)}</span><div><b>${n}</b><span>${l}</span></div></div>`;
   return {
     noNav: true, tab: 'home', title: 'Home', cls: 'homea',
-    note: ['Home', 'Same daily screen as EHN One: the AAIRASAFE photo with the logo and Hussain’s photo, cards for what needs action today (low stock, purchase orders to approve, open orders, money to receive, AI drafts), the six parts of the business, and quick shortcuts to make an order, challan, tax invoice, payment, AI TDS or purchase order.'],
-    body: `<div class="hero-photo" data-go="/s/prices"><img src="assets/hero.jpg" alt="AAIRASAFE protective wear"><div class="hp-top"><span class="hp-logo"><img src="assets/logo-h.png" alt="AAIRASAFE"></span><span data-go="/me">${meAv()}</span></div><div class="hp-cap"><small>Lucknow</small>Protective clothing</div></div>
+    note: ['Home', 'Same daily screen as EHN One: the AAIRASAFE garment line-up with the logo and Hussain’s photo, cards for what needs action today (low stock, purchase orders to approve, open orders, money to receive, AI drafts), the six parts of the business, and quick shortcuts to make an order, challan, tax invoice, payment, AI TDS or purchase order.'],
+    body: `<div class="hero-photo" data-go="/s/prices"><img src="assets/hero-lineup.jpg" alt="AAIRASAFE protective garments"><div class="hp-top"><span class="hp-logo"><img src="assets/logo-h.png" alt="AAIRASAFE"></span><span data-go="/me">${meAv()}</span></div></div>
     <div class="home-h"><div class="date">Wednesday, 16 December</div><h1>Good morning, Hussain</h1></div>
     <div class="hs">${att('r', 'alert', lowN() + fgLow(), 'Low stock', '/low')}${att('o', 'clock', poWait(), 'To approve', '/p/po')}${att('b', 'bag', openSO(), 'Open orders', '/s/orders')}${att('y', 'book', inrS(recv()), 'To receive', '/a/due')}${att('p', 'spark', draftN(), 'AI drafts', '/tp?f=Draft')}</div>
     <div class="mods">${MODS.map(m => `<div class="mod" data-go="${m.go}"><span class="ico md ${m.cls}">${ic(m.icon)}</span><div><b>${m.name}</b><small>${m.sub()}</small></div></div>`).join('')}</div>
@@ -120,6 +120,7 @@ R2(/^\/s\/buyers$/, () => {
     title: 'Parties', back: ['Sales', '/s'], tab: 'home', right: nb('plus', 'data-go="/edit/buyer/new"'),
     note: ['Parties', 'Every buyer by type: direct buyer, dealer, distributor, Govt / PSU, contractor. Each type has its own price list. The light shows how fast they pay: green up to 30 days, yellow 31–45, red over 45.'],
     body: `<label class="search">${ic('search')}<input id="q-pq" data-o="pq" data-live="1" placeholder="Search parties" value="${esc(S.pq || '')}" autocomplete="off"></label>
+    ${group([row({ icon: 'plusc', cls: 'c-blue', t: 'Add party from GSTIN', s: 'Name, address and state fill in by themselves', act: 'gsNew' })])}
     ${chips('pType', [['all', 'All']].concat(PTYPES.map(t => [t.name, t.name])))}
     ${list.length ? group(list.map(b => row({ lead: tl(buySig(b)), ind: 44, t: b.name, s: `${b.kind} · ${b.city}`, v: b.bal ? inrS(b.bal) : '—', go: '/s/buyer/' + b.id }))) : `<div class="empty">No party found</div>`}`,
   };
@@ -152,7 +153,7 @@ R2(/^\/s\/order\/new$/, () => {
     return {
       title: 'Take order', back: ['Sales', '/s'], tab: 'home', large: false,
       note: ['Take order · party', 'First pick the party. Their type decides the price list (dealer, distributor, PSU…).'],
-      body: `<label class="search">${ic('search')}<input id="q-pq2" data-o="pq" data-live="1" placeholder="Search parties" value="${esc(S.pq || '')}" autocomplete="off"></label>${group(BUYERS.filter(b => !q || (b.name + b.city).toLowerCase().includes(q)).map(b => row({ lead: tl(buySig(b)), ind: 44, t: b.name, s: `${b.kind} · ${b.city}`, act: 'coParty', data: `data-b="${b.id}"`, v: ic('chevR', 'chev') })), 'Order for')}`,
+      body: `<label class="search">${ic('search')}<input id="q-pq2" data-o="pq" data-live="1" placeholder="Search parties" value="${esc(S.pq || '')}" autocomplete="off"></label>${group([row({ icon: 'plusc', cls: 'c-blue', t: 'New party from GSTIN', s: 'Name and address fill in', act: 'coGst' })])}${group(BUYERS.filter(b => !q || (b.name + b.city).toLowerCase().includes(q)).map(b => row({ lead: tl(buySig(b)), ind: 44, t: b.name, s: `${b.kind} · ${b.city}`, act: 'coParty', data: `data-b="${b.id}"`, v: ic('chevR', 'chev') })), 'Order for')}`,
     };
   }
   const b = B(co.b), q = (S.coQ || '').toLowerCase(), list = PRODUCTS.filter(p => (S.coG === 'all' || p.grp === S.coG) && (!q || (p.name + ' ' + p.id + ' ' + p.spec).toLowerCase().includes(q)));
@@ -310,7 +311,7 @@ R2(/^\/a\/inv\/new$/, () => {
   return {
     title: 'Tax invoice', back: ['Invoices', '/a/inv'], tab: 'home', large: false, noTabs: true,
     note: ['New tax invoice', 'Like EHN’s bill form: party, auto invoice number, items with editable rate and GST, discount %, freight, e-way bill. Place of supply decides CGST + SGST or IGST. Made from an order, it fills itself from the delivery challan.'],
-    body: `${group([row({ icon: 'building', cls: 'c-teal', t: esc(b.name), s: `GSTIN ${esc(b.gstin || '—')} · ${esc(b.state || FIRM.state)} → ${c.inter ? 'IGST' : 'CGST + SGST'}`, act: 'ivParty', v: '<span style="color:var(--tint);font-size:15px">Change</span>' })], 'Bill to')}
+    body: `${group([row({ icon: 'building', cls: 'c-teal', t: esc(b.name), s: `${esc(b.addr || b.city || '')}<br>GSTIN ${esc(b.gstin || '—')} · ${esc(b.state || FIRM.state)} → ${c.inter ? 'IGST' : 'CGST + SGST'}`, act: 'ivParty', v: '<span style="color:var(--tint);font-size:15px">Change</span>' })], 'Bill to')}
     ${group([row({ t: 'Invoice no.', v: no }), row({ t: 'Date', v: TODAY + ' 2026' }), v.order ? row({ t: 'Against order', v: v.order + (v.dc ? ' · ' + v.dc : '') }) : '', v.pf ? row({ t: 'Against proforma', v: v.pf }) : '', inp('Buyer PO no.', 'iv.po', v.po, { ph: 'Optional' })].filter(Boolean))}
     ${group(v.items.map((l, i) => row({ lead: thumb(l[0]), ind: 64, t: esc(PR(l[0]).name), s: `HSN ${hsnOf(PR(l[0]))} · ${esc(l[1])} · ${szTxt(l[2])}<br>${sumSz(l[2])} × ${inr(l[3])} · GST ${l[4]}%`, v: inr(sumSz(l[2]) * l[3]), vk: 1, act: 'ivEdit', data: `data-i="${i}"` })).concat([row({ icon: 'plus', cls: 'c-gray', t: '<span style="color:var(--tint)">Add product</span>', act: 'ivAdd' })]), 'Items', 'Tap a line to change sizes, rate or GST.')}
     ${group([inp('Discount %', 'iv.disc', v.disc || '', { num: 1, live: 1, ph: '0' }), inp('Freight ₹', 'iv.freight', v.freight || '', { num: 1, live: 1, ph: '0' }), inp('E-way bill no.', 'iv.eway', v.eway, { ph: 'Needed above ₹50,000' }), inp('Transport / LR', 'iv.lr', v.lr, { ph: 'Optional' })], 'Charges & transport')}
@@ -552,9 +553,9 @@ R2(/^\/me\/prices\/(\d+)$/, i => {
 });
 R2(/^\/me\/firm$/, () => ({
   title: 'Firm details', back: ['Me', '/me'], tab: 'me',
-  note: ['Firm details', 'Printed on every tax invoice, challan, receipt, PO, quotation and TDS. GSTIN, PAN and bank to be added.'],
-  body: `<div class="card" style="text-align:center"><img src="assets/logo-h.png" alt="AAIRASAFE" style="width:86%"></div>${group([['Name', 'name'], ['Address', 'addr'], ['State', 'state'], ['Phone', 'phone'], ['Email', 'mail'], ['Web', 'web']].map(([l, k]) => `<div class="row"><span class="lbl">${l}</span><input data-firm="${k}" value="${esc(FIRM[k])}"></div>`), 'Firm')}
-  ${group([['GSTIN', 'gst'], ['PAN', 'pan'], ['Bank', 'bank'], ['IFSC', 'ifsc'], ['Invoice no. starts', 'invPre']].map(([l, k]) => `<div class="row"><span class="lbl">${l}</span><input data-firm="${k}" value="${esc(FIRM[k])}"></div>`), 'Tax & bank')}
+  note: ['Firm details', 'Printed on every tax invoice, challan, receipt, PO, quotation, proforma and TDS. Taken from AAIRASAFE’s own invoice settings: GSTIN 09AIFPH5809R1ZM, PAN, IEC and the Axis Bank account.'],
+  body: `<div class="card" style="text-align:center"><img src="assets/logo-h.png" alt="AAIRASAFE" style="width:86%"></div>${group([['Name', 'name'], ['Address', 'addr'], ['State', 'state'], ['Phone', 'phone'], ['Email', 'mail'], ['Web', 'web']].map(([l, k]) => k === 'addr' ? `<div class="row col"><span class="lbl" style="font-size:13px;color:var(--l2)">Address</span><textarea data-firm="addr" rows="2">${esc(FIRM.addr)}</textarea></div>` : `<div class="row"><span class="lbl">${l}</span><input data-firm="${k}" value="${esc(FIRM[k])}"></div>`), 'Firm')}
+  ${group([['GSTIN', 'gst'], ['PAN', 'pan'], ['IEC', 'iec'], ['Bank', 'bank'], ['IFSC', 'ifsc'], ['SWIFT', 'swift'], ['Invoice no. starts', 'invPre']].map(([l, k]) => `<div class="row"><span class="lbl">${l}</span><input data-firm="${k}" value="${esc(FIRM[k])}"></div>`), 'Tax & bank')}
   ${group([`<div class="row col"><span class="lbl" style="font-size:13px;color:var(--l2)">Terms on invoice</span><textarea data-firm="terms" rows="3">${esc(FIRM.terms)}</textarea></div>`], '', 'Saved as you type.')}`,
 }));
 
@@ -603,7 +604,7 @@ R2(/^\/doc\/rc\/([\w-]+)$/, id => {
 R2(/^\/doc\/po\/(PO-\d+)$/, id => {
   const p = POS.find(x => x.id === id) || POS[0], s = SUP(p.sup);
   return docS(p.id, ['PO', '/p/po/' + p.id], `${pHead()}<h4>PURCHASE ORDER</h4>
-  <div class="meta">${partyBox('To supplier', { ...s, addr: s.city })}<div><span>PO</span><b>${p.id}</b><br>Date ${p.date} 2026<br>Deliver to AAIRASAFE, Lucknow<br>Approved by Hussain</div></div>
+  <div class="meta">${partyBox('To supplier', { ...s, addr: s.addr || s.city })}<div><span>PO</span><b>${p.id}</b><br>Date ${p.date} 2026<br>Deliver to AAIRASAFE, ${esc(FIRM.addr)}<br>Approved by Hussain</div></div>
   ${pTable(['#', 'Item', 'Colour', 'Qty'], p.items.map(([k, q], i) => [i + 1, `${esc(SKS(k).name)}${SKS(k).comp ? `<br><small style="color:#6e6e73">${esc(SKS(k).comp)}</small>` : ''}`, SKS(k).colName || '—', `${num(q)} ${SKS(k).unit}`]))}
   ${p.note ? `<p style="margin-top:10px">Note: ${esc(p.note)}</p>` : ''}<p style="margin-top:8px;color:#6e6e73">Rates as agreed. Please send the lot’s test certificate and shade card with the goods.</p>${pSign('Supplier sign')}`, ['Purchase order', 'Quantity only, like EHN One. Goes to the supplier on WhatsApp after approval.']);
 });
@@ -892,7 +893,7 @@ R2(/^\/a\/pi\/new$/, () => {
   return {
     title: 'Proforma invoice', back: ['Proforma', '/a/pi'], tab: 'home', large: false, noTabs: true,
     note: ['New proforma invoice', 'Same form as the tax invoice: party, items, GST (CGST + SGST in UP, IGST outside), discount, freight. Plus the advance to ask for. Made from a quotation or order, it fills itself.'],
-    body: `${group([row({ icon: 'building', cls: 'c-teal', t: esc(b.name), s: `GSTIN ${esc(b.gstin || '—')} · ${esc(b.state || FIRM.state)} → ${c.inter ? 'IGST' : 'CGST + SGST'}`, act: 'pfParty', v: '<span style="color:var(--tint);font-size:15px">Change</span>' })], 'Bill to')}
+    body: `${group([row({ icon: 'building', cls: 'c-teal', t: esc(b.name), s: `${esc(b.addr || b.city || '')}<br>GSTIN ${esc(b.gstin || '—')} · ${esc(b.state || FIRM.state)} → ${c.inter ? 'IGST' : 'CGST + SGST'}`, act: 'pfParty', v: '<span style="color:var(--tint);font-size:15px">Change</span>' })], 'Bill to')}
     ${group([row({ t: 'Proforma no.', v: nextNum(PROFORMAS.map(x => x.id), 'AS/PI-') }), row({ t: 'Date', v: TODAY + ' 2026' }), v.q ? row({ t: 'Against quotation', v: v.q }) : '', v.o ? row({ t: 'Against order', v: v.o }) : '', inp('Buyer PO no.', 'pf.po', v.po, { ph: 'Optional' }), inp('Valid till', 'pf.valid', v.valid)].filter(Boolean))}
     ${billLines(v.items, 'pfEdit', 'pfAdd', 'Tap a line to change sizes, rate or GST.')}
     ${group([inp('Discount %', 'pf.disc', v.disc || '', { num: 1, live: 1, ph: '0' }), inp('Freight ₹', 'pf.freight', v.freight || '', { num: 1, live: 1, ph: '0' })], 'Charges')}
@@ -969,6 +970,106 @@ Object.assign(ACT, {
   },
 });
 Object.assign(S, { qtTab: 'Sent', pfTab: 'open' });
+
+/* ================= v8 (16 Dec): AAIRASAFE's own details + party from GSTIN =================
+   Firm details from AAIRASAFE's invoice app (invoice.digimonksmedia.com settings).
+   GSTIN: official mod-36 check, state and PAN read from the number. Name and address come from the
+   GST portal in the real app (needs a GST Suvidha Provider API); here a small sample directory stands in. */
+Object.assign(FIRM, {
+  addr: 'Khasra No. 161, Shakurpur, Nilmatha, Lucknow 226002', city: 'Lucknow', gst: '09AIFPH5809R1ZM', pan: 'AIFPH5809R', iec: 'AIFPH5809R',
+  bank: 'Axis Bank · A/c 921020029999213 · Telibagh, Lucknow', ifsc: 'UTIB0003008', swift: 'AXISINBB',
+  terms: 'Goods remain the property of AAIRASAFE till paid. Pay only into the bank account on this invoice. Subject to Lucknow jurisdiction.',
+});
+Object.assign(STC, { 'Jammu & Kashmir': '01', 'Himachal Pradesh': '02', Chandigarh: '04', Sikkim: '11', 'Arunachal Pradesh': '12', Nagaland: '13', Manipur: '14', Mizoram: '15', Tripura: '16', Meghalaya: '17', 'Dadra & Nagar Haveli and Daman & Diu': '26', Goa: '30', Lakshadweep: '31', Puducherry: '34', 'Andaman & Nicobar': '35', Ladakh: '38' });
+['Puducherry', 'Goa', 'Himachal Pradesh', 'Jammu & Kashmir', 'Chandigarh', 'Assam', 'Tripura', 'Meghalaya', 'Ladakh'].forEach(n => { if (!STATES.includes(n)) STATES.push(n); });
+const STN = Object.fromEntries(Object.entries(STC).map(([n, c]) => [c, n]));
+const GCH = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const gstChk = f => { let s = 0; for (let i = 0; i < 14; i++) { const p = GCH.indexOf(f[i]) * (i % 2 ? 2 : 1); s += Math.floor(p / 36) + p % 36; } return GCH[(36 - s % 36) % 36]; };
+const gstNorm = g => (g || '').replace(/\s+/g, '').toUpperCase();
+function gstCheck(v) {
+  const g = gstNorm(v);
+  if (g.length !== 15) return { ok: false, msg: `${g.length} of 15 characters` };
+  if (!/^[0-9]{2}[A-Z0-9]{10}[0-9A-Z]Z[0-9A-Z]$/.test(g)) return { ok: false, msg: 'This is not a GSTIN — check the number' };
+  if (!STN[g.slice(0, 2)]) return { ok: false, msg: `Unknown state code ${g.slice(0, 2)}` };
+  if (gstChk(g.slice(0, 14)) !== g[14]) return { ok: false, msg: 'Last character does not match — a digit is wrong' };
+  return { ok: true, state: STN[g.slice(0, 2)], pan: g.slice(2, 12) };
+}
+/* sample GSTINs get a correct check character, so they pass the check */
+BUYERS.concat(SUPPLIERS).forEach(x => { if (x.gstin && x.gstin.length === 15) x.gstin = x.gstin.slice(0, 14) + gstChk(x.gstin.slice(0, 14)); });
+const gs14 = (f, name, addr, city, state) => [f + gstChk(f), { name, addr, city, state }];
+const GSTDIR = Object.fromEntries([
+  gs14('09AIFPH5809R1Z', 'AAIRASAFE', FIRM.addr, 'Lucknow', 'Uttar Pradesh'),
+  gs14('24AAKCN4417F1Z', 'Narmada Fabrication Works Pvt Ltd', 'Plot 214, GIDC Makarpura, Vadodara 390010', 'Vadodara', 'Gujarat'),
+  gs14('20AAJCS8261K1Z', 'Subarna Rail Engineering Ltd', 'Adityapur Industrial Area, Phase 6, Jamshedpur 832109', 'Jamshedpur', 'Jharkhand'),
+  gs14('09AAMFG3390D1Z', 'Gomti Power Services', '17/4 Transport Nagar, Lucknow 226012', 'Lucknow', 'Uttar Pradesh'),
+]);
+const SAMPLE_GST = Object.keys(GSTDIR).slice(1);
+function gstLookup(v) {
+  const g = gstNorm(v), have = BUYERS.find(b => b.gstin === g), sup = SUPPLIERS.find(s => s.gstin === g);
+  if (have) return { have, name: have.name, addr: have.addr || have.city, city: have.city, state: have.state };
+  if (sup) return { sup, name: sup.name, addr: sup.addr || sup.city, city: sup.city, state: sup.state };
+  return GSTDIR[g] || null;
+}
+
+/* ---- edit forms: GSTIN first; typing it fills name, address, city and state ---- */
+FORMS.buyer.f = [['gstin', 'GSTIN']].concat(FORMS.buyer.f.filter(f => f[0] !== 'gstin'));
+FORMS.supplier.f = FORMS.supplier.f.filter(f => f[0] !== 'gstin'); FORMS.supplier.f.splice(1, 0, ['gstin', 'GSTIN'], ['addr', 'Address']);
+fieldHTML = (old => f => {
+  if (f[0] !== 'gstin' || !['buyer', 'supplier'].includes(S.fdKind)) return old(f);
+  const v = S.fd.gstin || '', c = v ? gstCheck(v) : null;
+  return `<div class="row"><span class="lbl">GSTIN</span><input id="f-gstin" data-fk="gstin" data-gstf="1" value="${esc(v)}" maxlength="15" autocapitalize="characters" autocomplete="off" placeholder="Type it — name & address fill in"></div>`
+    + (c && v.length === 15 ? `<div class="row"><div class="t" style="font-size:14px;color:${c.ok ? 'var(--g)' : 'var(--r)'}">${c.ok ? `✓ Valid · ${c.state} · PAN ${c.pan}` : c.msg}</div></div>` : '');
+})(fieldHTML);
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.gstf && S.fd) {
+    const g = gstNorm(t.value); if (t.value !== g) t.value = g; S.fd.gstin = g;
+    if (g.length !== 15) return;
+    const c = gstCheck(g); if (!c.ok) { refresh(); return hud(c.msg, 'alert'); }
+    const r = gstLookup(g);
+    if (r && r.have && S.fdKind === 'buyer' && r.have.id !== S.fd.id) { refresh(); return banner('Already a party', `${r.have.name} has this GSTIN`); }
+    Object.assign(S.fd, { state: c.state }, r ? { name: r.name, addr: r.addr, city: r.city } : {});
+    refresh(); hud(r ? 'Filled from GST' : 'State filled from GSTIN', r ? 'check' : 'pin');
+  }
+  if (t.dataset.gsq && S.gs) {
+    S.gs.v = gstNorm(t.value); setSheet(gsSheet());
+    const n = $('#gs-in'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
+  }
+});
+
+/* ---- "New party from GSTIN" sheet, used wherever a party is picked ---- */
+const gsOpen = cb => { S.gs = { v: '', kind: 'Direct buyer', cb }; sheet(gsSheet()); setTimeout(() => { const n = $('#gs-in'); if (n) n.focus(); }, 350); };
+function gsSheet() {
+  const g = S.gs, c = g.v.length === 15 ? gstCheck(g.v) : null, r = c && c.ok ? gstLookup(g.v) : null;
+  const msg = !g.v ? 'Type or paste the GSTIN. The party’s name, address and state fill in from the GST portal.' : !c ? `${g.v.length} of 15 characters` : c.ok ? `✓ Valid · ${c.state} · PAN ${c.pan}` : `<span style="color:var(--r)">${c.msg}</span>`;
+  let res = '';
+  if (r && r.have) res = `${group([row({ icon: 'building', cls: 'c-teal', t: esc(r.name), s: `Already a party · ${esc(r.city)}`, v: '<span style="color:var(--tint);font-size:15px">Use</span>', act: 'gsUse' })])}`;
+  else if (r) res = `${group([row({ t: `<b>${esc(r.name)}</b>`, s: esc(r.addr) }), row({ t: 'State', v: `${esc(r.state)} (${g.v.slice(0, 2)}) · ${r.state === FIRM.state ? 'CGST + SGST' : 'IGST'}` }), row({ t: 'PAN', v: c.pan }), row({ t: 'GST status', v: pill('g', 'Active · Regular') })], 'From the GST portal')}
+    <div class="sec-h">Party type</div><div class="chips" style="flex-wrap:wrap">${PTYPES.map(t => `<button class="chip ${g.kind === t.name ? 'on' : ''}" data-act="gsKind" data-v="${esc(t.name)}">${esc(t.name)}</button>`).join('')}</div>
+    <div class="btns"><button class="btn p" data-act="gsAdd">${ic('check')}Add party & use</button></div>`;
+  else if (c && c.ok) res = `<div class="card" style="font-size:14.5px;color:var(--l2);line-height:1.4">The GSTIN is valid (${esc(c.state)}). This mockup has only sample GST records, so the name and address don’t fill in for this one. In the real app they come from the GST portal.<br><br>Try a sample: ${SAMPLE_GST.map(s => `<a data-act="gsTry" data-v="${s}" style="color:var(--tint);cursor:pointer">${s}</a>`).join(', ')}</div>`;
+  else if (!g.v) res = `<div class="sec-f" style="padding-top:4px">Samples to try: ${SAMPLE_GST.map(s => `<a data-act="gsTry" data-v="${s}" style="color:var(--tint);cursor:pointer">${s}</a>`).join(', ')}</div>`;
+  return `<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>Party from GSTIN</b><span></span></div>
+  <div class="group"><div class="row"><span class="lbl">GSTIN</span><input id="gs-in" data-gsq="1" value="${esc(g.v)}" maxlength="15" autocapitalize="characters" autocomplete="off" placeholder="15 characters"></div></div>
+  <div class="sec-f">${msg}</div>${res}<div style="height:24px"></div>`;
+}
+const pickParty = (title, set, label = b => b.name) => actionSheet(title, [['New party from GSTIN', () => gsOpen(set), '', 'plusc']].concat(BUYERS.map(b => [label(b), () => set(b.id)])));
+Object.assign(ACT, {
+  gsTry: a => { S.gs.v = a.dataset.v; setSheet(gsSheet()); },
+  gsKind: a => { S.gs.kind = a.dataset.v; setSheet(gsSheet()); },
+  gsUse: () => { const r = gstLookup(S.gs.v), cb = S.gs.cb; closeOv(); setTimeout(() => cb(r.have.id), 300); },
+  gsAdd: () => {
+    const g = S.gs, r = gstLookup(g.v), c = gstCheck(g.v), id = 'b' + Date.now().toString(36);
+    BUYERS.push({ id, name: r.name, kind: g.kind, who: '', phone: '', city: r.city, state: c.state, addr: r.addr, gstin: g.v, ind: '', sm: '', next: '', bal: 0, avg: 0, cf: {} });
+    const cb = g.cb; closeOv(); setTimeout(() => { cb(id); banner('Party added from GSTIN', `${r.name} · ${r.city}, ${c.state} · ${g.kind}`); }, 300);
+  },
+  gsNew: () => gsOpen(id => nav('/s/buyer/' + id)),
+  ivParty: () => pickParty('Bill to', id => { S.iv.b = id; S.iv.items = S.iv.items.map(l => [l[0], l[1], l[2], partyRate(l[0], id), l[4]]); refresh(); }),
+  qtParty: () => pickParty('Quotation to', id => { S.qt.b = id; S.qt.items = S.qt.items.map(l => [l[0], l[1], l[2], partyRate(l[0], id), l[4]]); refresh(); }),
+  pfParty: () => pickParty('Bill to', id => { S.pf.b = id; S.pf.items = S.pf.items.map(l => [l[0], l[1], l[2], partyRate(l[0], id), l[4]]); refresh(); }),
+  dcParty: () => pickParty('Deliver to', id => { S.dc.b = id; const o = ORDERS.find(x => x.b === id && x.stage === 'packed'); S.dc.order = o ? o.id : ''; S.dc.items = o ? o.items.map(l => [l[0], l[1], { ...l[2] }]) : []; refresh(); }),
+  coGst: () => gsOpen(id => { S.co = { b: id, cart: [] }; refresh(); }),
+});
 
 INDEX.splice(0, INDEX.length,
   ['Start', [['Welcome', '/login'], ['Sign in', '/signin'], ['Home', '/'], ['Low stock', '/low']]],
