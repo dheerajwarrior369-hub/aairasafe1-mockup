@@ -26,7 +26,9 @@ const ST = id => STAFF.find(s => s.id === id) || { id, name: '—', ini: '?', c:
 const ME = 'hu';
 const BIO = window.BIO || 'Face ID';
 const S = { enqTab: 'New', taskTab: 'mine', tpTab: 'spec', tpView: 'front', stCat: 'Fabric', tpF: 'all', nType: 'coverall', nBrand: 'aira' };
-const TYPES = [['coverall', 'Coverall'], ['set', 'Shirt & Trouser'], ['jset', 'Jacket & Trouser'], ['jacket', 'Jacket']];
+const digits10 = ph => { const d = String(ph || '').replace(/\D/g, '').slice(-10); return d.length === 10 ? d : ''; };
+function dial(ph) { const d = digits10(ph); if (!d) return hud('No phone number', 'alert'); const a = document.createElement('a'); a.href = 'tel:+91' + d; document.body.appendChild(a); a.click(); a.remove(); }
+const TYPES = [['coverall', 'Coverall'], ['set', 'Shirt & Trouser'], ['jset', 'Jacket & Trouser'], ['jacket', 'Jacket'], ['shirt', 'Shirt'], ['pant', 'Pant / Trouser'], ['tshirt', 'T-Shirt'], ['gloves', 'Gloves'], ['balaclava', 'Balaclava'], ['apron', 'Apron'], ['legguard', 'Leg guard'], ['socks', 'Socks'], ['kit', 'Arc flash kit']];
 const typeName = t => (TYPES.find(x => x[0] === t) || TYPES[0])[1];
 const ALLMODS = ['Studio', 'Sales', 'Production', 'Money', 'Reports'];
 
@@ -40,7 +42,7 @@ const newEnq = () => ENQS.filter(e => e.st === 'New').length;
 const stIdx = k => STAGES.findIndex(x => x[0] === k);
 const stName = k => STAGES[stIdx(k)][1];
 const prodImg = p => p.photo || (p.ph ? `assets/p/${p.ph}.jpg` : '');
-const prodSketch = (p, cls = 'mini') => sketch({ col: p.col || ['#1E2A3F', '#1E2A3F'], tape: p.grp === 'e3' || p.grp === 'tfr' ? ['arms', 'legs'] : [], logo: 'Chest' }, p.type, 'front', false, cls);
+const prodSketch = (p, cls = 'mini') => sketch({ col: p.col || ['#1E2A3F', '#1E2A3F'], tape: p.grp === 'hv' ? ['chest', 'arms', 'legs'] : ['tfr', 'ffw'].includes(p.grp) && /coverall|set/.test(p.type) ? ['arms', 'legs'] : p.id === 'AS-E3-S47' || p.id === 'AS-E3-C47' ? ['legs'] : [], logo: 'Chest' }, p.type, 'front', false, cls);
 const thumb = (pid, cls = '') => { const p = PR(pid); return prodImg(p) ? `<span class="thumb ${cls}"><img src="${prodImg(p)}" alt=""></span>` : `<span class="thumb ${cls}" style="background:#F4F5F9">${prodSketch(p)}</span>`; };
 const tpThumb = t => `<span class="thumb" style="background:#F4F5F9">${sketch(t.spec, t.type, 'front', false, 'mini')}</span>`;
 const aip = '<span class="aip">' + ic('spark') + 'AI</span>';
@@ -60,7 +62,9 @@ const P_TOP = h => UP_L + ` C101 150 99 ${h - 30} 98 ${h} L202 ${h} C201 ${h - 3
 const P_TR = 'M99 194 L201 194 C201 280 199 340 196 402 L157 402 L150 248 L143 402 L104 402 C102 340 100 280 99 194 Z';
 let SKN = 0;
 function sketch(sp, type, view = 'front', calls = false, cls = 'gs') {
-  const k = 'k' + (++SKN), m = sp.col[0], c = sp.col[1] || m, T = sp.tape || [], cov = type === 'coverall', hasTr = type === 'set' || type === 'jset', shirt = type === 'set', hem = shirt ? 226 : 214, front = view === 'front';
+  if (ACC[type]) return accSketch(type, sp.col[0], sp.col[1] || sp.col[0], cls);
+  if (type === 'kit') return kitHood(sketch(sp, 'coverall', view, false, cls), sp.col[0]);
+  const k = 'k' + (++SKN), m = sp.col[0], c = sp.col[1] || m, T = sp.tape || [], cov = type === 'coverall', hasTr = type === 'set' || type === 'jset' || type === 'pant', shirt = type === 'set' || type === 'shirt', hem = shirt ? 226 : 214, front = view === 'front';
   const ol = shade(m, .42), sl = shade(m, .22), st = `fill="none" stroke="${ol}" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"`, dash = `fill="none" stroke="${sl}" stroke-width=".7" stroke-dasharray="2 1.6"`;
   const tape = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#C8CCD2" stroke="#9CA2AB" stroke-width=".5"/><rect x="${x}" y="${y + h / 2 - .9}" width="${w}" height="1.8" fill="#E9ECEF"/>`;
   const gr = `<linearGradient id="${k}g" gradientUnits="userSpaceOnUse" x1="55" y1="0" x2="245" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".2"/><stop offset=".26" stop-color="#000" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".07"/><stop offset=".76" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient>`;
@@ -97,6 +101,7 @@ function sketch(sp, type, view = 'front', calls = false, cls = 'gs') {
     const cargo = [100.5, 184.5].map(x => `<path d="M${x} 262 H${x + 15} V304 H${x} Z" fill="${pf}" ${st}/><path d="M${x - 1} 257 H${x + 16} V268 Q${x + 7.5} 271 ${x - 1} 268 Z" fill="${pf}" ${st}/>`).join('');
     tr = `<clipPath id="${k}t"><path d="${P_TR}"/></clipPath><path d="${P_TR}" fill="${m}"/><g clip-path="url(#${k}t)">${legTape}${legFolds}${shadeR}</g><path d="${P_TR}" ${st} stroke-width="1.2"/><path d="M150 ${hem} V246" ${st}/>${front ? cargo : ''}<path d="M105 396 H143 M157 396 H195" ${dash}/>`;
   }
+  if (type === 'pant') return `<svg class="${cls}" viewBox="80 186 140 222" xmlns="http://www.w3.org/2000/svg"><defs>${gr}</defs>${tr}<path d="M99 194 H201 L201.2 207 H98.8 Z" fill="${m}" ${st}/><path d="M100 203 H200" ${dash}/>${[112, 136, 164, 188].map(x => `<rect x="${x - 2}" y="193" width="4" height="15" rx="1" fill="${m}" stroke="${ol}" stroke-width=".7"/>`).join('')}<circle cx="150" cy="200" r="2" fill="${ol}"/></svg>`;
   const topP = cov ? P_COV : P_TOP(hem);
   let cl = '';
   if (calls && front) {
@@ -107,8 +112,49 @@ function sketch(sp, type, view = 'front', calls = false, cls = 'gs') {
     if (logoF) pts.push([176, 50]);
     cl = pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="7.5" fill="#E3141B" stroke="#fff" stroke-width="1.4"/><text x="${x}" y="${y + 3}" font-size="9" font-weight="700" text-anchor="middle" fill="#fff" font-family="Arial">${i + 1}</text>`).join('');
   }
-  const vb = type === 'jacket' ? '44 6 212 210' : '44 6 212 404';
+  const vb = type === 'jacket' ? '44 6 212 212' : type === 'shirt' ? '44 6 212 224' : '44 6 212 404';
   return `<svg class="${cls}" viewBox="${vb}" xmlns="http://www.w3.org/2000/svg"><defs>${gr}</defs>${tr}<clipPath id="${k}"><path d="${topP}"/></clipPath><path d="${topP}" fill="${m}"/><g clip-path="url(#${k})">${contrast}${upTape}${cov ? legTape + legFolds : ''}${folds}${shadeR}</g><path d="${topP}" ${st} stroke-width="1.2"/>${det}${cl}</svg>`;
+}
+/* accessories: flat drawings in the same style as the garment sketch */
+const ACC = { tshirt: 1, gloves: 1, balaclava: 1, apron: 1, legguard: 1, socks: 1 };
+function accSketch(type, m, c, cls) {
+  const k = 'a' + (++SKN), ol = shade(m, .42), sl = shade(m, .22), dk = shade(m, .16);
+  const st = `fill="none" stroke="${ol}" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"`, dash = `fill="none" stroke="${sl}" stroke-width=".8" stroke-dasharray="2.2 1.8"`;
+  const grd = `<linearGradient id="${k}"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset=".3" stop-color="#000" stop-opacity="0"/><stop offset=".55" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>`;
+  const sh = (d, f = m) => `<path d="${d}" fill="${f}"/><path d="${d}" fill="url(#${k})"/><path d="${d}" ${st}/>`;
+  const logo = (x, y) => `<rect x="${x}" y="${y}" width="22" height="8" rx="1.5" fill="#fff" stroke="${ol}" stroke-width=".6"/><rect x="${x + 4}" y="${y + 3}" width="14" height="2" rx="1" fill="#E3141B"/>`;
+  let vb = '0 0 300 300', b = '';
+  if (type === 'tshirt') {
+    vb = '40 22 220 266';
+    b = sh('M112 34 Q150 52 188 34 L248 64 L230 122 L204 112 L204 276 Q150 282 96 276 L96 112 L70 122 L52 64 Z') + `<path d="M112 34 Q150 66 188 34" fill="none" stroke="${dk}" stroke-width="7"/><path d="M112 34 Q150 66 188 34" ${st}/><path d="M117 41 Q150 70 183 41" ${dash}/><path d="M73 114 L96 104.5 M204 104.5 L227 114" ${dash}/><path d="M98 268 Q150 274 202 268" ${dash}/><path d="M96 112 V140 M204 112 V140" fill="none" stroke="${ol}" stroke-opacity=".3" stroke-width=".8"/>` + logo(160, 78);
+  } else if (type === 'gloves') {
+    vb = '26 18 248 240';
+    const g = 'M54 250 L64 168 Q48 150 44 128 L32 96 Q29 84 39 82 Q48 81 52 92 L62 116 L60 52 Q60 42 69 42 Q78 42 78 52 L80 104 L82 38 Q82 28 91 28 Q100 28 100 38 L101 102 L106 44 Q107 35 115 35 Q124 36 123 45 L120 106 L127 62 Q129 53 136 54 Q144 56 142 64 L136 168 L150 250 Z';
+    const one = sh(g) + `<path d="M64 168 Q100 174 136 168" fill="none" stroke="${ol}" stroke-width="1"/><path d="M60 182 Q100 188 140 182" ${dash}/><path d="M80 104 V128 M101 102 V128 M120 106 V128" fill="none" stroke="${ol}" stroke-opacity=".35" stroke-width=".8"/><path d="M57 240 Q102 246 147 240" ${dash}/>`;
+    b = `<g transform="translate(-8 0)">${one}</g><g transform="translate(308 0) scale(-1 1)">${one}</g>`;
+  } else if (type === 'balaclava') {
+    vb = '22 12 256 278';
+    b = sh('M150 20 Q225 20 232 110 L236 200 Q250 230 270 250 L270 285 L30 285 L30 250 Q50 230 64 200 L68 110 Q75 20 150 20 Z') + `<path d="M150 78 Q195 78 196 130 Q196 190 150 196 Q104 190 104 130 Q105 78 150 78 Z" fill="#EEF0F4" ${st.replace('fill="none" ', '')}/><path d="M150 70 Q203 70 204 130 Q204 198 150 204 Q96 198 96 130 Q97 70 150 70 Z" ${dash}/><path d="M150 22 V70" ${dash}/><path d="M36 262 Q150 250 264 262" ${dash}/><path d="M70 120 Q76 170 90 200 M230 120 Q224 170 210 200" fill="none" stroke="${ol}" stroke-opacity=".25" stroke-width=".8"/>`;
+  } else if (type === 'apron') {
+    vb = '22 -6 256 356';
+    b = `<path d="M114 32 Q150 -14 186 32" fill="none" stroke="${ol}" stroke-width="7.5"/><path d="M114 32 Q150 -14 186 32" fill="none" stroke="${m}" stroke-width="5"/><path d="M70 124 L30 178 M230 124 L270 178" fill="none" stroke="${ol}" stroke-width="6.5" stroke-linecap="round"/><path d="M70 124 L30 178 M230 124 L270 178" fill="none" stroke="${m}" stroke-width="4" stroke-linecap="round"/>` + sh('M110 30 H190 V110 Q215 112 232 118 L240 340 Q150 348 60 340 L68 118 Q85 112 110 110 Z') + `<path d="M115 35 H185 V112 M115 35 V112" ${dash}/><path d="M66 333 Q150 341 234 333" ${dash}/><path d="M118 186 H182 V238 H118 Z" fill="${m}" ${st}/><path d="M118 194 H182" ${dash}/><path d="M150 194 V238" ${dash}/>` + logo(139, 60);
+  } else if (type === 'legguard') {
+    vb = '40 20 256 248';
+    const strap = y => `<rect x="62" y="${y}" width="76" height="11" rx="2" fill="${c === m ? dk : c}" stroke="${ol}" stroke-width=".8"/><rect x="121" y="${y + 1.5}" width="9" height="8" rx="1" fill="#C8CCD2" stroke="#8D939B" stroke-width=".6"/>`;
+    const one = sh('M70 30 H130 L128 186 Q156 206 166 258 L58 258 Q56 214 72 186 Z') + `<path d="M70 38 H130" ${dash}/>${strap(70)}${strap(140)}<path d="M64 250 Q112 244 160 250" ${dash}/>`;
+    b = one + `<g transform="translate(120 0)">${one}</g>`;
+  } else if (type === 'socks') {
+    vb = '52 12 214 276';
+    const s1 = 'M96 22 H146 V168 Q146 196 168 206 L212 222 Q236 232 226 254 Q216 274 192 266 L118 246 Q92 238 94 206 Z';
+    const one = f => sh(s1, f) + `<path d="M96 22 H146 V46 H96 Z" fill="${dk}" ${st}/><path d="M104 22 V46 M112 22 V46 M120 22 V46 M128 22 V46 M136 22 V46" fill="none" stroke="${ol}" stroke-opacity=".35" stroke-width=".8"/><path d="M200 226 Q190 246 204 266" ${dash}/><path d="M146 186 Q126 196 112 240" fill="none" stroke="${ol}" stroke-opacity=".25" stroke-width=".8"/>`;
+    b = `<g transform="translate(-36 10)">${one(shade(m, .1))}</g>${one(m)}`;
+  }
+  return `<svg class="${cls}" viewBox="${vb}" xmlns="http://www.w3.org/2000/svg"><defs>${grd}</defs>${b}</svg>`;
+}
+function kitHood(svg, m) {
+  const ol = shade(m, .42), sl = shade(m, .22);
+  const hood = `<path d="M150 -66 Q206 -66 211 -8 L216 46 Q182 56 150 56 Q118 56 84 46 L89 -8 Q94 -66 150 -66 Z" fill="${m}" stroke="${ol}" stroke-width="1.2"/><path d="M150 -60 Q200 -60 204 -8 L208 40" fill="none" stroke="${sl}" stroke-width=".8" stroke-dasharray="2.2 1.8"/><path d="M108 -36 Q150 -46 192 -36 L194 12 Q150 22 106 12 Z" fill="#2E3A34" stroke="${ol}" stroke-width="1"/><path d="M118 -29 Q142 -35 166 -32 L164 -22 Q140 -25 120 -20 Z" fill="#fff" opacity=".2"/>`;
+  return svg.replace(/viewBox="[^"]*"/, 'viewBox="44 -74 212 484"').replace(/<\/svg>$/, hood + '</svg>');
 }
 const calloutText = (sp, type) => {
   const T = sp.tape || [], l = [['Collar', type === 'coverall' ? 'Stand collar, 2-ply' : 'Shirt collar with stand'], ['Closure', sp.closure], ['Chest pockets', sp.pockets]];
@@ -212,7 +258,7 @@ const ACT = {
   share: () => sendPDF('share'),
   waDoc: () => sendPDF('wa'),
   pdfSave: () => sendPDF('save'),
-  call: () => hud('Calling…', 'phone'), wa: () => hud('Opening WhatsApp', 'msg'),
+  call: a => dial(a.dataset.ph), wa: a => { const d = digits10(a.dataset.ph); if (!d) return hud('No phone number', 'alert'); window.open('https://wa.me/91' + d, '_blank'); },
   signout: () => nav('/login'),
   login: () => { nav('/'); setTimeout(() => hud('Welcome back'), 450); },
   bio: () => ACT.login(),
@@ -333,14 +379,21 @@ const quickHTML = () => `<div class="quick">${QUICK.map(([i, l, g]) => `<div cla
 const aiCard = (go = '/tp/new') => `<div class="aicard" data-go="${go}"><div class="ac-t"><span class="ac-k">${ic('spark')}Tech Pack Studio</span><b>Make a TDS and tech pack with AI</b><p>From a photo or the buyer’s message, in a minute.</p><span class="go">Make one</span></div><div class="ac-sk">${sketch({ col: ['#1E2A78', '#F07C1E'], tape: ['arms', 'legs'], logo: 'Chest' }, 'coverall', 'front', false, 'mini')}</div></div>`;
 
 route(/^\/login$/, () => ({
-  noNav: true, noTabs: true, cls: 'white', title: 'Sign in',
+  noNav: true, noTabs: true, cls: 'white', title: 'Welcome',
+  note: ['Start', 'The first screen of the app has two doors. Buyers and dealers tap “Enter the store”: all products, no prices, send an enquiry, call or WhatsApp — no account. AAIRASAFE staff tap “Sign in”.'],
+  body: `<div class="welcome"><img class="mlogo" src="assets/logo-h.png" alt="AAIRASAFE"><p>Protective garments · made in Lucknow</p>
+  <div class="wpics">${['cov-or', 'set-e3', 'jk-yl'].map(x => `<span><img src="assets/p/${x}.jpg" alt=""></span>`).join('')}</div>
+  <div class="wbtns"><div class="wbtn p" data-go="/shop"><span class="wic">${ic('bag')}</span><div><b>Enter the store</b><small>All products · send an enquiry · no account needed</small></div>${ic('chevR', 'chev')}</div>
+  <div class="wbtn" data-go="/signin"><span class="wic">${ic('lock')}</span><div><b>Sign in</b><small>For AAIRASAFE staff</small></div>${ic('chevR', 'chev')}</div></div>
+  <div class="wfoot">${FIRM.phone} · ${FIRM.web}</div></div>`,
+}));
+route(/^\/signin$/, () => ({
+  noTabs: true, cls: 'white', title: 'Sign in', back: ['Back', '/login'], large: false,
   note: ['Sign in', 'Staff sign in with the user ID and password Hussain gives them (Me → Users). After the first time, Face ID or fingerprint opens the app. When someone leaves, Hussain signs that phone out from his own.'],
-  body: `<div class="login"><img class="mlogo" src="assets/logo-h.png" alt="AAIRASAFE"><p>Protective garments · company app</p>
-  <div class="sec-h" style="width:100%;margin-top:26px">Sign in</div>
+  body: `<div class="login"><img class="mlogo" src="assets/logo-h.png" alt="AAIRASAFE"><p>Staff sign in</p>
   ${group([`<div class="row"><span class="lbl">User ID</span><input value="91318 32039" inputmode="tel"></div>`, `<div class="row"><span class="lbl">Password</span><input type="password" value="as@2741"></div>`])}
   <div class="sec-f" style="width:100%">ID and password are given by AAIRASAFE. Forgot? Ask Hussain.</div>
-  <div class="btns"><button class="btn p" data-act="login">Sign in</button><button class="btn w" data-act="bio">${ic('faceid')}Use ${BIO}</button></div>
-  <div class="shopcta" data-go="/shop"><span class="ico sm c-red">${ic('shirt')}</span><div><b>Buyer or dealer?</b><span>See our products and send an enquiry — no sign-in needed</span></div>${ic('chevR', 'chev')}</div></div>`,
+  <div class="btns"><button class="btn p" data-act="login">Sign in</button><button class="btn w" data-act="bio">${ic('faceid')}Use ${BIO}</button></div></div>`,
 }));
 
 route(/^\/$/, () => {
@@ -438,7 +491,7 @@ route(/^\/s\/enq\/([\w-]+)$/, id => {
     title: e.id, back: ['Enquiries', '/s/enq'], tab: 'home', large: false, right: nbt('Edit', `data-go="/edit/enq/${e.id}"`),
     note: ['Enquiry', 'What the buyer asked for, in their words. One tap makes the AI tech pack and TDS from this text, then the quotation. Won turns it into an order.'],
     body: `<div class="card"><div style="font-size:13px;color:var(--l2)">${e.date} · ${e.src || '—'}</div><b style="font-size:19px;display:block;margin:4px 0 6px">${esc(b.name)}</b><div style="font-size:16px;line-height:1.4">${esc(e.t)}</div><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">${pill('b', `${e.qty} ${e.unit}`)}${pill('o', 'Need by ' + e.need)}${stPill(e.st)}</div></div>${cfGroup('enq', e)}
-    <div style="height:12px"></div><div class="actions"><div data-act="call">${ic('phone')}<span>Call</span></div><div data-act="wa">${ic('msg')}<span>WhatsApp</span></div><div data-go="/s/buyer/${b.id}">${ic('building')}<span>Buyer</span></div><div data-act="enqStage" data-id="${e.id}" data-s="Lost">${ic('x')}<span>Lost</span></div></div>
+    <div style="height:12px"></div><div class="actions"><div data-act="call" data-ph="${b.phone}">${ic('phone')}<span>Call</span></div><div data-act="wa" data-ph="${b.phone}">${ic('msg')}<span>WhatsApp</span></div><div data-go="/s/buyer/${b.id}">${ic('building')}<span>Buyer</span></div><div data-act="enqStage" data-id="${e.id}" data-s="Lost">${ic('x')}<span>Lost</span></div></div>
     ${e.st !== 'Lost' ? `<div class="sec-h">Stage</div><div class="lstages">${stg.map((s, i) => `<div class="${i < si ? 'done' : ''} ${i === si ? 'now' : ''}"><i></i><span>${s}</span></div>`).join('')}</div>` : `<div class="sec-f" style="margin-top:12px">Lost · ${esc(e.why || 'reason not given')}</div>`}
     ${group([e.tp ? row({ icon: 'spark', cls: 'c-ai', t: 'Tech pack', v: e.tp, go: '/tp/' + e.tp }) : '', e.q ? row({ icon: 'rupee', cls: 'c-orange', t: 'Quotation', v: e.q, go: '/doc/quote/' + e.q }) : '', e.o ? row({ icon: 'factory', cls: 'c-green', t: 'Order', v: e.o, go: '/p/order/' + e.o }) : ''].filter(Boolean))}
     <div class="btns">${!e.tp && e.st !== 'Lost' ? `<button class="btn p" data-go="/tp/new?enq=${e.id}" >${ic('spark')}Make TDS with AI</button>` : ''}${e.st === 'New' ? `<button class="btn ${e.tp ? 'p' : 's'}" data-go="/s/quote/new?enq=${e.id}">${ic('rupee')}Make quotation</button>` : ''}${e.st === 'Quoted' ? `<button class="btn p" data-act="quoteWon" data-id="${e.q}">${ic('check')}Buyer said yes — make order</button>` : ''}</div>`,
@@ -475,7 +528,7 @@ route(/^\/s\/buyer\/(\w+)$/, id => {
     title: b.name, back: ['Buyers', '/s/buyers'], tab: 'home', large: false, right: nbt('Edit', `data-go="/edit/buyer/${b.id}"`),
     note: ['Buyer', 'Contact, money due, and everything with this buyer: enquiries, tech packs, orders.'],
     body: `<div class="card"><b style="font-size:20px">${b.name}</b><div style="color:var(--l2);margin-top:2px">${b.kind || 'Direct buyer'} · ${b.city} · ${b.ind}</div><div style="margin-top:6px">${b.who} · ${b.phone}</div></div>${cfGroup('buyer', b)}<div style="height:12px"></div>
-    <div class="actions"><div data-act="call">${ic('phone')}<span>Call</span></div><div data-act="wa">${ic('msg')}<span>WhatsApp</span></div><div data-go="/s/quote/new">${ic('rupee')}<span>Quote</span></div><div data-act="remind" data-b="${b.id}">${ic('bell')}<span>Remind</span></div></div>
+    <div class="actions"><div data-act="call" data-ph="${b.phone}">${ic('phone')}<span>Call</span></div><div data-act="wa" data-ph="${b.phone}">${ic('msg')}<span>WhatsApp</span></div><div data-go="/s/quote/new">${ic('rupee')}<span>Quote</span></div><div data-act="remind" data-b="${b.id}">${ic('bell')}<span>Remind</span></div></div>
     <div class="kv two" style="margin-top:12px"><div><b>${inr(b.bal)}</b><span>Due</span></div><div><b>${b.avg || '—'} ${b.avg ? 'days' : ''}</b><span>Average to pay</span></div></div>
     ${group(ENQS.filter(e => e.b === id).map(enqRow), 'Enquiries')}${group(TECHPACKS.filter(t => t.b === id).map(t => row({ lead: tpThumb(t), ind: 64, t: t.name, s: t.id, v: stPill(t.st), go: '/tp/' + t.id })), 'Tech packs')}${group(ORDERS.filter(o => o.b === id).map(ordRow), 'Orders')}${docsGroup(b)}`,
   };
@@ -817,31 +870,51 @@ route(/^\/s\/product\/([\w-]+)$/, id => {
 });
 
 /* ---- buyer app: products + enquiry, no sign-in ---- */
-const shopList = () => PRODUCTS.filter(p => p.show !== false && (S.shopG === 'all' || p.grp === S.shopG) && (!S.shopQ || (p.name + ' ' + p.spec).toLowerCase().includes(S.shopQ.toLowerCase())));
+/* store: everything AAIRASAFE makes — by category, most ordered, special protection. No prices. */
+const REP = { arc: 'AS-AF-C08', tfr: 'AS-FR-JK', ifr: 'AS-IFR-CA', e3: 'AS-E3-S47', ffw: 'AS-FF-CV', hv: 'AS-D3-J35', frd: 'AS-FRD-JK', den: 'AS-DN-JN', cot: 'AS-CC-001' };
+const shopVis = () => PRODUCTS.filter(p => p.show !== false);
+const pimg = p => prodImg(p) ? `<img src="${prodImg(p)}" alt="">` : prodSketch(p, 'mid');
+const pcard = p => `<div class="pcard" data-go="/shop/p/${p.id}"><div class="pim">${pimg(p)}</div><b>${esc(p.name)}</b><span>${esc(p.spec)}</span></div>`;
+const pgrid = l => `<div class="sgrid">${l.map(pcard).join('') || '<div class="empty" style="grid-column:1/3">No product found</div>'}</div>`;
+const shopHelp = () => group([row({ icon: 'phone', cls: 'c-green', t: 'Call AAIRASAFE', s: FIRM.phone, act: 'shopCall' }), row({ icon: 'msg', cls: 'c-green', t: 'WhatsApp us', s: 'Photos, sizes, bulk orders', act: 'shopWa' }), row({ icon: 'mail', cls: 'c-blue', t: 'Need something else?', s: 'Tell us what you need', go: '/shop/ask/any' })], 'Talk to us');
+const sizeText = t => ({ gloves: 'S, M, L, XL', balaclava: 'Free size', socks: 'Free size', apron: 'Standard · custom length', legguard: 'Free size · adjustable straps' })[t] || 'S to 3XL · custom on order';
 route(/^\/shop$/, () => {
-  S.shopG = S.shopG || 'all';
+  const q = (S.shopQ || '').trim().toLowerCase(), vis = shopVis();
+  const res = q ? vis.filter(p => `${p.name} ${p.spec} ${GR(p.grp).name} ${typeName(p.type)}`.toLowerCase().includes(q)) : null;
   return {
-    title: 'Our products', noTabs: true, cls: 'shop', right: nbt('Sign in', 'data-go="/login"'),
-    note: ['Buyer app · products', 'What dealers and direct buyers see before signing in: only products marked “Show to buyers”, no prices. They pick a product and send an enquiry — it lands in Hussain’s Enquiries (LMS) at once.'],
-    body: `<div class="shophead"><img src="assets/logo-h.png" alt="AAIRASAFE"><p>Flame-resistant, arc-flash and welding protective garments, made in Lucknow.</p></div>
-    <label class="search">${ic('search')}<input id="shop-q" data-sq="1" placeholder="Search coverall, arc flash, E3…" value="${esc(S.shopQ || '')}" autocomplete="off"></label>
-    ${chips('shopG', [['all', 'All'], ...GROUPS.map(g => [g.id, g.name.split(' (')[0]])])}
-    <div class="pgrid">${shopList().map(p => `<div class="pcard" data-go="/shop/p/${p.id}"><div class="pim">${prodImg(p) ? `<img src="${prodImg(p)}" alt="">` : prodSketch(p, 'mid')}</div><b>${esc(p.name)}</b><span>${esc(p.spec)}</span></div>`).join('') || '<div class="empty" style="grid-column:1/3">No product found</div>'}</div>
-    ${group([row({ icon: 'msg', cls: 'c-green', t: 'Need something else?', s: 'Tell us what you need', go: '/shop/ask/any' })])}
-    <div class="sec-f" style="text-align:center;padding:14px 30px 40px">${FIRM.phone} · ${FIRM.mail}</div>`,
+    title: 'Store', noTabs: true, cls: 'shop', back: ['Welcome', '/login'],
+    note: ['Store', `What dealers and direct buyers see: all ${vis.length} products by category, the most-ordered ones and special protection. No prices. Every product has Send enquiry, Call and WhatsApp. Hussain chooses what shows here (Products → Show to buyers).`],
+    body: `<label class="search">${ic('search')}<input id="shop-q" data-sq="1" placeholder="Search: arc 12 cal, coverall, molten…" value="${esc(S.shopQ || '')}" autocomplete="off"></label>
+    ${res ? `<div class="sec-h">${res.length} result${res.length === 1 ? '' : 's'}</div>${pgrid(res)}` : `
+    <div class="sec-h">Shop by category</div>
+    <div class="cgrid">${GROUPS.map(g => { const n = vis.filter(p => p.grp === g.id).length; return n ? `<div class="ccard" data-go="/shop/c/${g.id}"><div class="pim">${pimg(PR(REP[g.id]) || vis.find(p => p.grp === g.id))}</div><b>${g.name}</b><span>${n} products</span></div>` : ''; }).join('')}</div>
+    <div class="sec-h">Most ordered</div><div class="hscroll">${vis.filter(p => p.hot).map(pcard).join('')}</div>
+    <div class="sec-h">Special protection</div><div class="hscroll">${vis.filter(p => p.special).map(pcard).join('')}</div>`}
+    ${shopHelp()}<div class="sec-f" style="text-align:center;padding:6px 30px 40px">${FIRM.mail} · ${FIRM.web}</div>`,
+  };
+});
+route(/^\/shop\/c\/(\w+)$/, gid => {
+  const g = GR(gid) || GROUPS[0], all = shopVis().filter(p => p.grp === g.id), cals = [...new Set(all.filter(p => p.cal).map(p => String(p.cal)))];
+  if (FRESH || !S.shopCal) S.shopCal = 'all';
+  const l = all.filter(p => S.shopCal === 'all' || 'c' + p.cal === S.shopCal);
+  const body = cals.length && S.shopCal === 'all' ? cals.map(c => `<div class="sec-h">${c} cal/cm²${c === '40' ? '' : ` · PPE Cat ${+c >= 25 ? 3 : 2}`}</div>${pgrid(all.filter(p => String(p.cal) === c))}`).join('') : pgrid(l);
+  return {
+    title: g.name, back: ['Store', '/shop'], noTabs: true,
+    note: ['Store · category', gid === 'arc' ? 'Arc flash range by arc rating: tap 8, 12, 16, 25 or 40 cal to see that level only.' : 'One category of the store. Tap a product for details and Send enquiry.'],
+    body: `<div class="csub">${g.sub} · ${all.length} products</div>${cals.length ? chips('shopCal', [['all', 'All'], ...cals.map(c => ['c' + c, c + ' cal'])], 'cal') : ''}${body}${shopHelp()}<div style="height:30px"></div>`,
   };
 });
 route(/^\/shop\/p\/([\w-]+)$/, id => {
   const p = PR(id) || PRODUCTS[0];
   return {
-    title: p.name, back: ['Products', '/shop'], noTabs: true, large: false,
-    note: ['Buyer app · product', 'Photo, what it is, colour, standards it is made to, sizes. One button: Send enquiry. No prices — AAIRASAFE quotes after the enquiry.'],
-    body: `<div class="card" style="padding:10px">${prodBig(p)}</div>
+    title: p.name, back: [GR(p.grp).short || GR(p.grp).name, '/shop/c/' + p.grp], noTabs: true, large: false,
+    note: ['Store · product', 'Photo or drawing, what it is, colour, sizes and the standards it is made to. Call goes to AAIRASAFE’s phone, WhatsApp opens a chat, Send enquiry fills a short form. No prices — AAIRASAFE quotes after the enquiry.'],
+    body: `<div class="card pbig">${prodBig(p)}</div>
     <div class="edh"><h2>${esc(p.name)}</h2><div>${esc(p.spec)}</div></div>
-    ${group([row({ t: 'Garment', v: typeName(p.type) }), row({ t: 'Colour', v: esc(p.colName || 'On request') }), row({ t: 'Sizes', v: 'S to 3XL · custom on order' }), row({ t: 'Minimum order', v: '25 pcs' })])}
-    ${(p.stds || []).length ? group(p.stds.map(([s, l]) => row({ t: s, s: STDS[s] ? STDS[s][1].split(' (')[0] : '', v: `<small>${esc(l)}</small>` })), 'Made to', 'Test reports are shared with the quotation.') : ''}
+    ${group([row({ t: 'Category', v: esc(GR(p.grp).name) }), row({ t: 'Type', v: typeName(p.type) }), row({ t: 'Colour', v: esc(p.colName || 'On request') + ' · others on request' }), row({ t: 'Sizes', v: sizeText(p.type) }), row({ t: 'Minimum order', v: '25 pcs' })])}
+    ${(p.stds || []).length ? group(p.stds.map(([s, l]) => row({ t: s, s: STDS[s] ? STDS[s][1].split(' (')[0] : '', v: esc(l) })), 'Made to', 'Test reports are shared with the quotation.') : ''}
     <div style="height:110px"></div>`,
-    float: `<div class="shopbar"><button class="btn w" data-act="shopWa">${ic('msg')}WhatsApp</button><button class="btn p" data-go="/shop/ask/${p.id}">${ic('mail')}Send enquiry</button></div>`,
+    float: `<div class="shopbar"><button class="btn w" data-act="shopCall">${ic('phone')}Call</button><button class="btn w" data-act="shopWa">${ic('msg')}WhatsApp</button><button class="btn p" data-go="/shop/ask/${p.id}">Send enquiry</button></div>`,
   };
 });
 route(/^\/shop\/ask\/([\w-]+)$/, id => {
@@ -933,7 +1006,8 @@ Object.assign(ACT, {
   fieldDel: a => { const l = FIELDS[a.dataset.area], i = +a.dataset.i; actionSheet(esc(l[i][0]), [['Remove field', () => { l.splice(i, 1); refresh(); }, 'red', 'del']]); },
   prodShow: a => { const p = PR(a.dataset.id); p.show = p.show === false; refresh(); hud(p.show ? 'Shown to buyers' : 'Hidden from buyers'); },
   /* buyer app */
-  shopWa: () => window.open(`https://wa.me/${FIRM.phone.replace(/\D/g, '')}?text=${encodeURIComponent('Hello AAIRASAFE, I want to know about ' + (PR(curPath.split('/').pop()) || {}).name)}`, '_blank'),
+  shopWa: () => { const p = curPath.startsWith('/shop/p/') && PR(curPath.split('/').pop()); window.open(`https://wa.me/91${digits10(FIRM.phone)}?text=${encodeURIComponent('Hello AAIRASAFE, ' + (p ? 'I want to know about ' + p.name + ' (' + p.id + ')' : 'I want to know about your products'))}`, '_blank'); },
+  shopCall: () => dial(FIRM.phone),
   shopSend: a => {
     const v = id => ($('#' + id).value || '').trim(), co = v('sa-co'), ph = v('sa-ph').replace(/[^\d ]/g, '');
     if (!co) return hud('Enter company name', 'alert'); if (ph.replace(/\D/g, '').length < 10) return hud('Enter a 10-digit phone', 'alert');
@@ -964,8 +1038,8 @@ function updateBadges() {
 $('#tabbar').innerHTML = [['home', 'home', 'Home', '/'], ['studio', 'spark', 'Studio', '/tp'], ['tasks', 'tasks', 'Tasks', '/tasks'], ['alerts', 'bell', 'Alerts', '/alerts'], ['me', 'user', 'Me', '/me']].map(([k, i, l, g]) => `<div class="tab" data-tab="${k}" data-go="${g}">${ic(i)}${l}${k === 'alerts' ? `<span class="tbadge" id="tb-${k}"></span>` : ''}</div>`).join('');
 updateBadges();
 const INDEX = [
-  ['Start', [['Sign in', '/login'], ['Home', '/']]],
-  ['Buyer app (no sign-in)', [['Our products', '/shop'], ['Product', '/shop/p/AS-AF-C08'], ['Send enquiry', '/shop/ask/AS-AF-C08']]],
+  ['Start', [['Welcome', '/login'], ['Sign in', '/signin'], ['Home', '/']]],
+  ['Store (no sign-in)', [['Store', '/shop'], ['Arc flash', '/shop/c/arc'], ['Molten metal', '/shop/c/e3'], ['Product', '/shop/p/AS-AF-KIT40'], ['Send enquiry', '/shop/ask/AS-AF-KIT40']]],
   ['Tech Pack Studio (AI)', [['Studio', '/tp'], ['New · from words', '/tp/new?from=text'], ['New · from photo', '/tp/new?from=photo'], ['New · from enquiry', '/tp/new?enq=EQ-118'], ['Editor (draft)', '/tp/TP-0022'], ['Editor (sent)', '/tp/TP-0021'], ['TDS for buyer', '/doc/tds/TP-0021'], ['Tech pack for factory', '/doc/tpk/TP-0021']]],
   ['Sales', [['Sales', '/s'], ['Enquiries', '/s/enq'], ['Enquiry', '/s/enq/EQ-117'], ['New enquiry', '/s/enq/new'], ['New quotation', '/s/quote/new?enq=EQ-118'], ['Quotations', '/s/quotes'], ['Quotation PDF', '/doc/quote/QT-0412'], ['Buyers', '/s/buyers'], ['Buyer', '/s/buyer/b2'], ['Products', '/s/prices'], ['Product', '/s/product/AS-E3-S47'], ['Edit product', '/edit/product/AS-E3-S47']]],
   ['Production', [['Production', '/p'], ['Order tracker', '/p/order/SO-2031'], ['Fabric & trims', '/p/stock'], ['Fabric detail', '/p/stock/f-470'], ['Add fabric', '/edit/stock/new']]],
