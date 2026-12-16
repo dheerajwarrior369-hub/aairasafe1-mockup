@@ -11,30 +11,31 @@ const GROUPS = [
   { id: 'tfr', name: 'Treated FR Cotton', c: '#E8711C' },
   { id: 'e3', name: 'E3 & Basic Cotton', c: '#2F7D4F' },
 ];
+/* gst = default GST % for this product (changeable per product and per quotation) */
 const PRODUCTS = [
-  { id: 'AS-AF-S08', grp: 'arc', name: 'Arc Flash Shirt & Trouser', spec: '8 cal · 240 GSM · Moda blend', price: 3000, type: 'set', ph: 'set-e3' },
-  { id: 'AS-AF-C08', grp: 'arc', name: 'Arc Flash Coverall', spec: '8 cal · 240 GSM · Moda blend', price: 2800, type: 'coverall', ph: 'cov-or' },
-  { id: 'AS-D3-J35', grp: 'arc', name: 'D3 Jacket & Trouser', spec: '350 GSM', price: 6000, type: 'jset', ph: 'jk-yl' },
-  { id: 'AS-IFR-SA', grp: 'ifr', name: 'IFR Shirt & Trouser · Arvind', spec: '93/5/2 · 150 GSM · Arvind fabric', price: 3500, type: 'set' },
-  { id: 'AS-IFR-CA', grp: 'ifr', name: 'IFR Coverall · Arvind', spec: '93/5/2 · Arvind fabric', price: 3300, type: 'coverall', ph: 'cov-bl' },
-  { id: 'AS-IFR-SO', grp: 'ifr', name: 'IFR Shirt & Trouser · other mill', spec: '93/5/2 · other mill fabric', price: 3300, type: 'set' },
-  { id: 'AS-IFR-CO', grp: 'ifr', name: 'IFR Coverall · other mill', spec: '93/5/2 · other mill fabric', price: 3000, type: 'coverall' },
-  { id: 'AS-TFR-S24', grp: 'tfr', name: 'Treated FR Shirt & Trouser', spec: '240 GSM cotton', price: 1600, type: 'set' },
-  { id: 'AS-TFR-C24', grp: 'tfr', name: 'Treated FR Coverall', spec: '240 GSM cotton', price: 1400, type: 'coverall' },
-  { id: 'AS-TFR-S35', grp: 'tfr', name: 'Treated FR Shirt & Trouser', spec: '350 GSM cotton', price: 2200, type: 'set' },
-  { id: 'AS-TFR-C35', grp: 'tfr', name: 'Treated FR Coverall', spec: '350 GSM cotton', price: 2100, type: 'coverall' },
-  { id: 'AS-E3-S47', grp: 'e3', name: 'E3 Jacket & Trouser', spec: '470 GSM', price: 2400, type: 'jset', ph: 'set-e3' },
-  { id: 'AS-E3-C47', grp: 'e3', name: 'E3 Coverall', spec: '470 GSM', price: 2200, type: 'coverall' },
-  { id: 'AS-CC-001', grp: 'e3', name: 'Basic Cotton Coverall', spec: 'Starting price; varies by design', price: 600, type: 'coverall' },
+  { id: 'AS-AF-S08', grp: 'arc', name: 'Arc Flash Shirt & Trouser', spec: '8 cal · 240 GSM · Moda blend', price: 3000, type: 'set', ph: 'set-e3', gst: 18, col: ['#1E2A3F', '#E8711C'], colName: 'Navy / Orange', stds: [['IEC 61482-2', 'ATPV 8 cal/cm²'], ['NFPA 70E', 'PPE Cat 2'], ['EN ISO 11612', 'A1 B1 C1']], show: true },
+  { id: 'AS-AF-C08', grp: 'arc', name: 'Arc Flash Coverall', spec: '8 cal · 240 GSM · Moda blend', price: 2800, type: 'coverall', ph: 'cov-or', gst: 18, col: ['#E8711C', '#E8711C'], colName: 'Orange', stds: [['IEC 61482-2', 'ATPV 8 cal/cm²'], ['NFPA 70E', 'PPE Cat 2'], ['EN ISO 11612', 'A1 B1 C1']], show: true },
+  { id: 'AS-D3-J35', grp: 'arc', name: 'D3 Jacket & Trouser', spec: '350 GSM', price: 6000, type: 'jset', ph: 'jk-yl', gst: 18, col: ['#F4C714', '#1E2A3F'], colName: 'Yellow / Navy', stds: [['IEC 61482-2', 'ATPV 8 cal/cm²'], ['NFPA 70E', 'PPE Cat 2'], ['EN ISO 11612', 'A1 B1 C1']], show: true },
+  { id: 'AS-IFR-SA', grp: 'ifr', name: 'IFR Shirt & Trouser · Arvind', spec: '93/5/2 · 150 GSM · Arvind fabric', price: 3500, type: 'set', gst: 18, col: ['#2348B8', '#2348B8'], colName: 'Royal blue', stds: [['EN ISO 11612', 'A1 B1 C1'], ['EN 1149-5', 'Anti-static']], show: true },
+  { id: 'AS-IFR-CA', grp: 'ifr', name: 'IFR Coverall · Arvind', spec: '93/5/2 · Arvind fabric', price: 3300, type: 'coverall', ph: 'cov-bl', gst: 18, col: ['#2348B8', '#2348B8'], colName: 'Royal blue', stds: [['EN ISO 11612', 'A1 B1 C1'], ['EN 1149-5', 'Anti-static']], show: true },
+  { id: 'AS-IFR-SO', grp: 'ifr', name: 'IFR Shirt & Trouser · other mill', spec: '93/5/2 · other mill fabric', price: 3300, type: 'set', gst: 18, col: ['#2348B8', '#2348B8'], colName: 'Royal blue', stds: [['EN ISO 11612', 'A1 B1 C1'], ['EN 1149-5', 'Anti-static']], show: true },
+  { id: 'AS-IFR-CO', grp: 'ifr', name: 'IFR Coverall · other mill', spec: '93/5/2 · other mill fabric', price: 3000, type: 'coverall', gst: 18, col: ['#2348B8', '#2348B8'], colName: 'Royal blue', stds: [['EN ISO 11612', 'A1 B1 C1'], ['EN 1149-5', 'Anti-static']], show: true },
+  { id: 'AS-TFR-S24', grp: 'tfr', name: 'Treated FR Shirt & Trouser', spec: '240 GSM cotton', price: 1600, type: 'set', gst: 5, col: ['#E8711C', '#E8711C'], colName: 'Orange', stds: [['EN ISO 11612', 'A1 B1 C1'], ['EN ISO 11611', 'Class 1']], show: true },
+  { id: 'AS-TFR-C24', grp: 'tfr', name: 'Treated FR Coverall', spec: '240 GSM cotton', price: 1400, type: 'coverall', gst: 5, col: ['#E8711C', '#E8711C'], colName: 'Orange', stds: [['EN ISO 11612', 'A1 B1 C1'], ['EN ISO 11611', 'Class 1']], show: true },
+  { id: 'AS-TFR-S35', grp: 'tfr', name: 'Treated FR Shirt & Trouser', spec: '350 GSM cotton', price: 2200, type: 'set', gst: 5, col: ['#E8711C', '#E8711C'], colName: 'Orange', stds: [['EN ISO 11612', 'A1 B1 C1'], ['EN ISO 11611', 'Class 1']], show: true },
+  { id: 'AS-TFR-C35', grp: 'tfr', name: 'Treated FR Coverall', spec: '350 GSM cotton', price: 2100, type: 'coverall', gst: 5, col: ['#E8711C', '#E8711C'], colName: 'Orange', stds: [['EN ISO 11612', 'A1 B1 C1'], ['EN ISO 11611', 'Class 1']], show: true },
+  { id: 'AS-E3-S47', grp: 'e3', name: 'E3 Jacket & Trouser', spec: '470 GSM', price: 2400, type: 'jset', ph: 'set-e3', gst: 5, col: ['#1E2A3F', '#E8711C'], colName: 'Navy / Orange', stds: [['EN ISO 11612', 'A1 B1 C1 E3 F1']], show: true },
+  { id: 'AS-E3-C47', grp: 'e3', name: 'E3 Coverall', spec: '470 GSM', price: 2200, type: 'coverall', gst: 5, col: ['#1E2A3F', '#E8711C'], colName: 'Navy / Orange', stds: [['EN ISO 11612', 'A1 B1 C1 E3 F1']], show: true },
+  { id: 'AS-CC-001', grp: 'e3', name: 'Basic Cotton Coverall', spec: 'Starting price; varies by design', price: 600, type: 'coverall', gst: 5, col: ['#2348B8', '#2348B8'], colName: 'Royal blue', stds: [], show: true },
 ];
 
 /* buyers (sample) — avg = average days to pay */
 const BUYERS = [
-  { id: 'b1', name: 'Sigma Power Services', city: 'Raipur', ind: 'Power plant', who: 'R. Verma, Safety Head', phone: '98270 11223', bal: 186000, avg: 38 },
-  { id: 'b2', name: 'Nova Refineries Ltd', city: 'Vadodara', ind: 'Refinery', who: 'P. Shah, Purchase', phone: '98250 44110', bal: 412000, avg: 62 },
-  { id: 'b3', name: 'Kalinga Steel Works', city: 'Rourkela', ind: 'Steel plant', who: 'S. Mohanty, Stores', phone: '94370 55601', bal: 0, avg: 14 },
-  { id: 'b4', name: 'Urja Grid Contractors', city: 'Lucknow', ind: 'Electrical contractor', who: 'A. Khan, Owner', phone: '99350 20214', bal: 54000, avg: 21 },
-  { id: 'b5', name: 'Deccan Chem Industries', city: 'Hyderabad', ind: 'Chemical plant', who: 'K. Rao, EHS', phone: '98490 33781', bal: 0, avg: 0 },
+  { id: 'b1', name: 'Sigma Power Services', city: 'Raipur', ind: 'Power plant', who: 'R. Verma, Safety Head', phone: '98270 11223', bal: 186000, avg: 38, kind: 'Direct buyer' },
+  { id: 'b2', name: 'Nova Refineries Ltd', city: 'Vadodara', ind: 'Refinery', who: 'P. Shah, Purchase', phone: '98250 44110', bal: 412000, avg: 62, kind: 'Direct buyer' },
+  { id: 'b3', name: 'Kalinga Steel Works', city: 'Rourkela', ind: 'Steel plant', who: 'S. Mohanty, Stores', phone: '94370 55601', bal: 0, avg: 14, kind: 'Direct buyer' },
+  { id: 'b4', name: 'Urja Grid Contractors', city: 'Lucknow', ind: 'Electrical contractor', who: 'A. Khan, Owner', phone: '99350 20214', bal: 54000, avg: 21, kind: 'Dealer' },
+  { id: 'b5', name: 'Deccan Chem Industries', city: 'Hyderabad', ind: 'Chemical plant', who: 'K. Rao, EHS', phone: '98490 33781', bal: 0, avg: 0, kind: 'Direct buyer' },
 ];
 
 /* enquiries → quote → order */
@@ -46,9 +47,9 @@ const ENQS = [
   { id: 'EQ-109', b: 'b4', t: 'Basic cotton coverall, royal blue, 25 nos', qty: 25, unit: 'nos', need: '20 Dec', st: 'Lost', date: '01 Dec', why: 'Price — went with local tailor' },
 ];
 const QUOTES = [
-  { id: 'QT-0412', b: 'b3', date: '13 Dec', items: [['AS-E3-S47', 200, 2350]], st: 'Sent', tp: 'TP-0021', valid: '12 Jan' },
-  { id: 'QT-0405', b: 'b2', date: '05 Dec', items: [['AS-TFR-C35', 300, 2050]], st: 'Accepted', tp: 'TP-0019', valid: '04 Jan' },
-  { id: 'QT-0398', b: 'b1', date: '28 Nov', items: [['AS-AF-C08', 40, 2800]], st: 'Accepted', valid: '28 Dec' },
+  { id: 'QT-0412', b: 'b3', date: '13 Dec', items: [['AS-E3-S47', 200, 2350, 5]], st: 'Sent', tp: 'TP-0021', valid: '12 Jan' },
+  { id: 'QT-0405', b: 'b2', date: '05 Dec', items: [['AS-TFR-C35', 300, 2050, 5]], st: 'Accepted', tp: 'TP-0019', valid: '04 Jan' },
+  { id: 'QT-0398', b: 'b1', date: '28 Nov', items: [['AS-AF-C08', 40, 2800, 18]], st: 'Accepted', valid: '28 Dec' },
 ];
 /* order stages on the floor */
 const STAGES = [['fabric', 'Fabric in'], ['cut', 'Cutting'], ['stitch', 'Stitching'], ['tape', 'Tape & finish'], ['qc', 'QC'], ['packed', 'Packed'], ['sent', 'Dispatched']];
@@ -61,22 +62,22 @@ const ORDERS = [
 
 /* fabric & trims — rate is cost price, used for tech-pack costing */
 const STOCK = [
-  { id: 'f-ifr', cat: 'Fabric', name: 'IFR 93/5/2 · 150 GSM (Arvind)', qty: 420, min: 600, unit: 'm', rate: 610 },
-  { id: 'f-moda', cat: 'Fabric', name: 'Moda blend 240 GSM · arc 8 cal', qty: 950, min: 500, unit: 'm', rate: 520 },
-  { id: 'f-t24', cat: 'Fabric', name: 'FR treated cotton 240 GSM', qty: 1300, min: 800, unit: 'm', rate: 265 },
-  { id: 'f-t35', cat: 'Fabric', name: 'FR treated cotton 350 GSM', qty: 520, min: 700, unit: 'm', rate: 340 },
-  { id: 'f-470', cat: 'Fabric', name: 'FR cotton 470 GSM twill (E3)', qty: 760, min: 600, unit: 'm', rate: 395 },
-  { id: 'f-cot', cat: 'Fabric', name: 'Cotton drill 240 GSM', qty: 1800, min: 800, unit: 'm', rate: 150 },
-  { id: 't-tape', cat: 'Trims', name: 'FR reflective tape 50 mm', qty: 1450, min: 1000, unit: 'm', rate: 38 },
-  { id: 't-thr', cat: 'Trims', name: 'Meta-aramid thread Tex 40', qty: 14, min: 20, unit: 'cones', rate: 1450 },
-  { id: 't-zip', cat: 'Trims', name: 'Brass zip 5 no. (coverall 28")', qty: 380, min: 300, unit: 'pcs', rate: 46 },
-  { id: 't-snap', cat: 'Trims', name: 'Brass press buttons', qty: 4200, min: 3000, unit: 'pcs', rate: 3 },
+  { id: 'f-ifr', cat: 'Fabric', name: 'IFR 93/5/2 · 150 GSM (Arvind)', qty: 420, min: 600, unit: 'm', rate: 610, colName: 'Navy', col: '#1E2A3F', comp: '93% meta-aramid, 5% para-aramid, 2% anti-static', gsm: 150, width: 60, fr: 'Inherent', supplier: 'Arvind Ltd' },
+  { id: 'f-moda', cat: 'Fabric', name: 'Moda blend 240 GSM · arc 8 cal', qty: 950, min: 500, unit: 'm', rate: 520, colName: 'Royal blue', col: '#2348B8', comp: 'Modacrylic / cotton blend', gsm: 240, width: 60, fr: 'Inherent', supplier: 'Shree FR Fabrics' },
+  { id: 'f-t24', cat: 'Fabric', name: 'FR treated cotton 240 GSM', qty: 1300, min: 800, unit: 'm', rate: 265, colName: 'Orange', col: '#E8711C', comp: '100% cotton, FR treated', gsm: 240, width: 58, fr: 'Treated', supplier: 'Lucknow Textiles' },
+  { id: 'f-t35', cat: 'Fabric', name: 'FR treated cotton 350 GSM', qty: 520, min: 700, unit: 'm', rate: 340, colName: 'Orange', col: '#E8711C', comp: '100% cotton, FR treated', gsm: 350, width: 58, fr: 'Treated', supplier: 'Lucknow Textiles' },
+  { id: 'f-470', cat: 'Fabric', name: 'FR cotton 470 GSM twill (E3)', qty: 760, min: 600, unit: 'm', rate: 395, colName: 'Navy', col: '#1E2A3F', comp: '100% cotton, durable FR finish', gsm: 470, width: 58, fr: 'Treated', supplier: 'Kanpur Weaves' },
+  { id: 'f-cot', cat: 'Fabric', name: 'Cotton drill 240 GSM', qty: 1800, min: 800, unit: 'm', rate: 150, colName: 'Royal blue', col: '#2348B8', comp: '100% cotton drill', gsm: 240, width: 58, fr: 'Not FR', supplier: 'Local mill' },
+  { id: 't-tape', cat: 'Trims', name: 'FR reflective tape 50 mm', qty: 1450, min: 1000, unit: 'm', rate: 38, colName: 'Silver', col: '#C8CCD2', supplier: 'Delhi Trims' },
+  { id: 't-thr', cat: 'Trims', name: 'Meta-aramid thread Tex 40', qty: 14, min: 20, unit: 'cones', rate: 1450, colName: 'Navy', col: '#1E2A3F', supplier: 'Delhi Trims' },
+  { id: 't-zip', cat: 'Trims', name: 'Brass zip 5 no. (coverall 28")', qty: 380, min: 300, unit: 'pcs', rate: 46, colName: 'Brass', col: '#B08D3C', supplier: 'Surat Zips' },
+  { id: 't-snap', cat: 'Trims', name: 'Brass press buttons', qty: 4200, min: 3000, unit: 'pcs', rate: 3, colName: 'Brass', col: '#B08D3C', supplier: 'Local' },
 ];
 
 /* test reports on file — the AI only writes a report no. on a TDS when a report is here */
 const REPORTS = [
-  { id: 'r1', std: 'EN ISO 11612', lvl: 'A1 B1 C1 E3 F1', fab: 'f-470', lab: 'NITRA, Ghaziabad', no: 'NITRA/TT/26/1184', valid: '30 Sep 2027', sample: true },
-  { id: 'r2', std: 'EN ISO 11612', lvl: 'A1 B1 C1', fab: 'f-t35', lab: 'BTRA, Mumbai', no: 'BTRA/FR/2026/447', valid: '12 Mar 2027', sample: true },
+  { id: 'r1', std: 'EN ISO 11612', lvl: 'A1 B1 C1 E3 F1', fab: 'f-470', lab: 'NITRA, Ghaziabad', no: 'NITRA/TT/26/1184', valid: '30 Sep 2027', sample: true, file: null },
+  { id: 'r2', std: 'EN ISO 11612', lvl: 'A1 B1 C1', fab: 'f-t35', lab: 'BTRA, Mumbai', no: 'BTRA/FR/2026/447', valid: '12 Mar 2027', sample: true, file: null },
 ];
 /* standards the AI knows — country and what it covers */
 const STDS = {
@@ -128,3 +129,6 @@ const PAYMENTS = [
   { id: 'RC-0309', b: 'b1', amt: 150000, date: '09 Dec', mode: 'RTGS' },
 ];
 const FIRM = { name: 'AAIRASAFE', addr: 'Lucknow, Uttar Pradesh, India', phone: '+91 91318 32039', mail: 'india@aairasafe.com', web: 'aairasafe.com', gst: 'To be added', bank: 'To be added' };
+
+/* custom fields the owner adds (EHN One style): area → [label, type] */
+const FIELDS = { buyer: [['Payment terms', 'text']], enq: [], order: [], stock: [['Shade / lot no.', 'text']], product: [], report: [] };

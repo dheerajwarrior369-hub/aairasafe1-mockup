@@ -39,7 +39,9 @@ const draftN = () => TECHPACKS.filter(t => t.st === 'Draft').length;
 const newEnq = () => ENQS.filter(e => e.st === 'New').length;
 const stIdx = k => STAGES.findIndex(x => x[0] === k);
 const stName = k => STAGES[stIdx(k)][1];
-const thumb = (pid, cls = '') => { const p = PR(pid), g = GR(p.grp); return p.ph ? `<span class="thumb ${cls}"><img src="assets/p/${p.ph}.jpg" alt=""></span>` : `<span class="thumb ph ${cls}" style="--c:${g.c}">${ic('shirt')}</span>`; };
+const prodImg = p => p.photo || (p.ph ? `assets/p/${p.ph}.jpg` : '');
+const prodSketch = (p, cls = 'mini') => sketch({ col: p.col || ['#1E2A3F', '#1E2A3F'], tape: p.grp === 'e3' || p.grp === 'tfr' ? ['arms', 'legs'] : [], logo: 'Chest' }, p.type, 'front', false, cls);
+const thumb = (pid, cls = '') => { const p = PR(pid); return prodImg(p) ? `<span class="thumb ${cls}"><img src="${prodImg(p)}" alt=""></span>` : `<span class="thumb ${cls}" style="background:#F4F5F9">${prodSketch(p)}</span>`; };
 const tpThumb = t => `<span class="thumb" style="background:#F4F5F9">${sketch(t.spec, t.type, 'front', false, 'mini')}</span>`;
 const aip = '<span class="aip">' + ic('spark') + 'AI</span>';
 const stPill = s => pill({ Draft: 'p', Sent: 'b', Approved: 'g', New: 'b', Quoted: 'o', Won: 'g', Lost: 'n', Accepted: 'g' }[s] || 'n', s);
@@ -47,7 +49,7 @@ const repFor = (std, fab) => REPORTS.find(r => r.std === std && r.fab === fab);
 const meAv = (cls = '') => S.photo ? `<span class="avatar photo ${cls}" style="background-image:url('${photoSrc(S.photo)}');background-size:cover"></span>` : `<span class="avatar ${cls}">H</span>`;
 
 /* ================= garment sketch (flat drawing, coloured from the spec) ================= */
-const COLS = { navy: '#1E2A3F', orange: '#E8711C', 'royal blue': '#2348B8', blue: '#2348B8', red: '#C8202A', green: '#2F7D4F', yellow: '#D9DE2A', khaki: '#B59B6A', grey: '#8A8F98', black: '#26262A', maroon: '#7A1F2B', white: '#F4F4F2' };
+const COLS = { navy: '#1E2A3F', orange: '#E8711C', 'royal blue': '#2348B8', blue: '#2348B8', red: '#C8202A', green: '#2F7D4F', yellow: '#F4C714', khaki: '#B59B6A', grey: '#8A8F98', black: '#26262A', maroon: '#7A1F2B', white: '#F4F4F2' };
 const colLabel = hex => (Object.entries(COLS).find(([, v]) => v === hex) || ['custom'])[0].replace(/^\w/, c => c.toUpperCase());
 /* flat technical drawing, coloured from the spec: soft silhouette, darker-shade outlines, side shading, folds */
 const shade = (h, k) => { const n = parseInt(h.slice(1), 16), f = x => Math.max(0, Math.min(255, Math.round(k < 0 ? x + (255 - x) * -k : x * (1 - k)))).toString(16).padStart(2, '0'); return '#' + f(n >> 16) + f(n >> 8 & 255) + f(n & 255); };
@@ -207,9 +209,9 @@ const ACT = {
   set: a => { S[a.dataset.k] = isNaN(a.dataset.v) || a.dataset.v === '' ? a.dataset.v : +a.dataset.v; refresh(); },
   closeOv: () => closeOv(),
   export: a => actionSheet('Export', [['PDF', () => nav('/doc/report/' + a.dataset.key), '', 'pdf'], ['Excel (.xlsx)', () => hud('Excel saved<br><small style="font-weight:400;color:var(--l2)">with AAIRASAFE logo, date & time</small>', 'table'), '', 'table']]),
-  share: a => actionSheet(a.dataset.t || 'Share', [['WhatsApp', () => ACT.waDoc(), '', 'msg'], ['Email to buyer', () => hud('Opening Mail<br><small style="font-weight:400;color:var(--l2)">PDF attached</small>', 'mail'), '', 'mail'], ['Save PDF', () => hud('PDF saved', 'pdf'), '', 'pdf']]),
-  waDoc: () => hud('Opening WhatsApp<br><small style="font-weight:400;color:var(--l2)">PDF attached</small>', 'msg'),
-  pdfSave: () => hud('PDF saved', 'pdf'),
+  share: () => sendPDF('share'),
+  waDoc: () => sendPDF('wa'),
+  pdfSave: () => sendPDF('save'),
   call: () => hud('Calling…', 'phone'), wa: () => hud('Opening WhatsApp', 'msg'),
   signout: () => nav('/login'),
   login: () => { nav('/'); setTimeout(() => hud('Welcome back'), 450); },
@@ -224,7 +226,7 @@ const ACT = {
   aiDraft: () => {
     const text = ($('#n-text') && $('#n-text').value.trim()) || '';
     if (!text && !S.nPhoto) return hud('Add a photo or a few words', 'alert');
-    const steps = [['Reading the photo and the buyer’s words', S.nPhoto ? 'Garment, colours, tape, pockets' : 'No photo — using the words'], ['Choosing fabric from your stock', 'Matches GSM, FR type and hazard'], ['Matching standards to test reports', 'No report = shown as Target'], ['Size chart, BOM and costing', 'Your standard charts · rates from stock'], ['Writing the TDS and the tech pack', '2 pages each']];
+    const steps = [['Reading the photo and the buyer’s words', S.nPhoto ? 'Garment, colours, tape, pockets' : 'No photo — using the words'], ['Choosing fabric from your stock', 'Matches GSM, FR type and hazard'], ['Matching standards to test reports', '“Tested as per” only with a report'], ['Size chart, BOM and costing', 'Your standard charts · rates from stock'], ['Writing the TDS and the tech pack', '2 pages each']];
     const draw = n => `<div class="sheet-h"><span></span><b>AI is drafting</b><span></span></div><div class="aiwork"><div class="orb ${n >= steps.length ? 'stop' : ''}"><i>${ic(n >= steps.length ? 'check' : 'spark')}</i></div>${steps.map(([a, b], i) => `<div class="aistep ${i < n ? 'ok' : i === n ? 'on' : ''}"><i>${ic(i < n ? 'check' : 'spark')}</i><div>${a}<small>${b}</small></div></div>`).join('')}</div>`;
     sheet(draw(0)); let n = 0;
     const tick = setInterval(() => { n++; setSheet(draw(n)); if (n >= steps.length) { clearInterval(tick); setTimeout(() => finishDraft(text), 450); } }, 520);
@@ -247,11 +249,17 @@ const ACT = {
   /* sales */
   saveEnq: () => { const t = $('#e-text').value.trim(); if (!t) return hud('Write what the buyer wants', 'alert'); const id = 'EQ-' + (119 + ENQS.length - 5), r = aiRead(t, defSpec('coverall'), 'coverall'); ENQS.unshift({ id, b: S.eBuyer || 'b5', t, qty: r.sp.qty, unit: r.type === 'coverall' ? 'nos' : 'sets', need: $('#e-need').value || '—', st: 'New', date: TODAY, src: S.eSrc || 'WhatsApp' }); navR('/s/enq/' + id); hud('Enquiry saved'); },
   enqStage: a => { const e = EQ(a.dataset.id); e.st = a.dataset.s; refresh(); hud(e.st); },
-  saveQuote: () => { const id = 'QT-0' + (413 + QUOTES.length - 3), qty = +$('#q-qty').value || 1, rate = +$('#q-rate').value || PR(S.qProd).price; QUOTES.unshift({ id, b: S.qBuyer, date: TODAY, items: [[S.qProd, qty, rate]], st: 'Sent', tp: S.qTp || null, valid: '15 Jan' }); const e = S.qEnq && EQ(S.qEnq); if (e) { e.st = 'Quoted'; e.q = id; } navR('/doc/quote/' + id); setTimeout(() => banner('Quotation ready', `${id} · ${B(S.qBuyer).name} · ${inr(qty * rate)} + GST`), 600); },
+  saveQuote: () => { const id = 'QT-0' + (413 + QUOTES.length - 3), qty = +$('#q-qty').value || 1, rate = +$('#q-rate').value || PR(S.qProd).price, gst = parseFloat($('#q-gst').value); QUOTES.unshift({ id, b: S.qBuyer, date: TODAY, items: [[S.qProd, qty, rate, isNaN(gst) ? PR(S.qProd).gst : gst]], st: 'Sent', tp: S.qTp || null, valid: '15 Jan' }); const e = S.qEnq && EQ(S.qEnq); if (e) { e.st = 'Quoted'; e.q = id; } navR('/doc/quote/' + id); setTimeout(() => banner('Quotation ready', `${id} · ${B(S.qBuyer).name} · ${inr(qty * rate)} + GST`), 600); },
   quoteWon: a => { const q = QUOTES.find(x => x.id === a.dataset.id), it = q.items[0], id = 'SO-20' + (32 + ORDERS.length - 4); q.st = 'Accepted'; const e = ENQS.find(x => x.q === q.id); if (e) { e.st = 'Won'; e.o = id; } ORDERS.unshift({ id, b: q.b, p: it[0], qty: it[1], col: q.tp ? TP(q.tp).spec.colName : 'As per TDS', stage: 'fabric', done: 0, due: '20 Jan', tp: q.tp, po: 'Buyer PO awaited' }); navR('/p/order/' + id); setTimeout(() => banner('Order created', `${id} · sent to the floor with the tech pack`), 600); },
   /* production */
-  nextStage: a => { const o = ORD(a.dataset.id), i = stIdx(o.stage); if (i < STAGES.length - 1) { o.stage = STAGES[i + 1][0]; if (i + 1 >= 4) o.done = o.qty; } refresh(); hud(stName(o.stage)); if (o.stage === 'sent') banner('Dispatched', `${o.id} · ${B(o.b).name} · buyer gets the LR on WhatsApp`); },
-  addDone: a => { const o = ORD(a.dataset.id); o.done = Math.min(o.qty, o.done + 20); refresh(); hud(`${o.done} / ${o.qty} done`); },
+  nextStage: a => { const o = ORD(a.dataset.id), i = stIdx(o.stage); if (i < STAGES.length - 1) { o.stage = STAGES[i + 1][0]; o.done = ['cut', 'stitch', 'tape', 'qc'].includes(o.stage) ? 0 : o.qty; } refresh(); hud(stName(o.stage)); if (o.stage === 'sent') banner('Dispatched', `${o.id} · ${B(o.b).name} · buyer gets the LR on WhatsApp`); },
+  addDone: a => { const o = ORD(a.dataset.id), left = o.qty - o.done; S.pdId = o.id;
+    sheet(`<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>${stName(o.stage)} · pieces done</b><a data-act="doneOk" style="background:var(--tint);color:#fff">${ic('check')}</a></div>
+    ${group([`<div class="row"><span class="lbl">Pieces done now</span><input id="pd-n" inputmode="numeric" placeholder="0"><span style="color:var(--l2)">pcs</span></div>`], '', `${o.done} of ${o.qty} done so far · ${left} left`)}
+    <div class="chips" style="flex-wrap:wrap">${[5, 10, 25, 50].filter(n => n < left).map(n => `<button class="chip" onclick="$('#pd-n').value=${n}">${n}</button>`).join('')}<button class="chip" onclick="$('#pd-n').value=${left}">All ${left} left</button></div>
+    ${group([`<div class="row"><span class="lbl">Or set total done</span><input id="pd-t" inputmode="numeric" placeholder="${o.done}"></div>`], '', 'Use this to correct a wrong count.')}<div style="height:16px"></div>`);
+    setTimeout(() => $('#pd-n') && $('#pd-n').focus(), 420); },
+  doneOk: () => { const o = ORD(S.pdId), t = $('#pd-t').value.trim(), n = parseInt($('#pd-n').value) || 0; o.done = Math.max(0, Math.min(o.qty, t !== '' ? +t || 0 : o.done + n)); closeOv(); refresh(); hud(`${o.done} / ${o.qty} done`); },
   stockIn: a => { const s = SKS(a.dataset.id); sheet(`<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>${esc(s.name)}</b><a data-act="stockOk" data-id="${s.id}" style="background:var(--tint);color:#fff">${ic('check')}</a></div>${group([`<div class="row"><span class="lbl">Received</span><input id="si-q" inputmode="decimal" placeholder="0"><span style="color:var(--l2)">${s.unit}</span></div>`, `<div class="row"><span class="lbl">Rate</span><input id="si-r" inputmode="decimal" value="${s.rate}"><span style="color:var(--l2)">₹/${s.unit}</span></div>`])}<div class="sec-f">The new rate updates every tech pack cost that uses this item.</div><div class="btns"><button class="btn w" data-act="orderSup" data-id="${s.id}">${ic('msg')}Order from supplier on WhatsApp</button></div>`); setTimeout(() => $('#si-q') && $('#si-q').focus(), 420); },
   stockOk: a => { const s = SKS(a.dataset.id), q = parseFloat($('#si-q').value) || 0, r = parseFloat($('#si-r').value) || s.rate; closeOv(); s.qty += q; s.rate = r; refresh(); hud(q ? `${num(q)} ${s.unit} added` : 'Rate saved'); },
   orderSup: a => { closeOv(); const s = SKS(a.dataset.id); setTimeout(() => hud(`WhatsApp to supplier<br><small style="font-weight:400;color:var(--l2)">${esc(s.name)} · ${num(Math.max(s.min * 1.5 - s.qty, s.min))} ${s.unit}</small>`, 'msg'), 300); },
@@ -261,9 +269,10 @@ const ACT = {
   invoiceApp: () => hud('Opening AAIRASAFE Invoice<br><small style="font-weight:400;color:var(--l2)">invoice.digimonksmedia.com</small>', 'receipt'),
   remind: a => { const b = B(a.dataset.b); hud(`Reminder sent<br><small style="font-weight:400;color:var(--l2)">${esc(b.name)} · ${inr(b.bal)}</small>`, 'msg'); },
   /* reports */
-  repAdd: a => { S.rStd = a.dataset.s || 'EN ISO 11612'; S.rFab = a.dataset.f || 'f-ifr'; sheet(`<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>Add test report</b><span></span></div>${group([`<div class="row"><span class="lbl">Standard</span><input id="r-std" value="${esc(S.rStd)}"></div>`, `<div class="row"><span class="lbl">Level</span><input id="r-lvl" value="${esc(a.dataset.l || 'A1 B1 C1')}"></div>`, `<div class="row"><span class="lbl">Fabric</span><input value="${esc(SKS(S.rFab).name)}" readonly></div>`, `<div class="row"><span class="lbl">Lab</span><input id="r-lab" value="NITRA, Ghaziabad"></div>`, `<div class="row"><span class="lbl">Report no.</span><input id="r-no" placeholder="As on the report"></div>`, `<div class="row"><span class="lbl">Valid till</span><input id="r-val" placeholder="e.g. 31 Dec 2027"></div>`])}<div class="btns"><button class="btn w" data-act="repPdf">${ic('pdf')}Attach the report PDF</button><button class="btn p" data-act="repOk">Save report</button></div>`); },
+  repAdd: a => nav(`/edit/report/new?s=${encodeURIComponent((a && a.dataset.s) || '')}&l=${encodeURIComponent((a && a.dataset.l) || '')}&f=${(a && a.dataset.f) || ''}`),
+  repAddOld: a => { S.rStd = a.dataset.s || 'EN ISO 11612'; S.rFab = a.dataset.f || 'f-ifr'; sheet(`<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>Add test report</b><span></span></div>${group([`<div class="row"><span class="lbl">Standard</span><input id="r-std" value="${esc(S.rStd)}"></div>`, `<div class="row"><span class="lbl">Level</span><input id="r-lvl" value="${esc(a.dataset.l || 'A1 B1 C1')}"></div>`, `<div class="row"><span class="lbl">Fabric</span><input value="${esc(SKS(S.rFab).name)}" readonly></div>`, `<div class="row"><span class="lbl">Lab</span><input id="r-lab" value="NITRA, Ghaziabad"></div>`, `<div class="row"><span class="lbl">Report no.</span><input id="r-no" placeholder="As on the report"></div>`, `<div class="row"><span class="lbl">Valid till</span><input id="r-val" placeholder="e.g. 31 Dec 2027"></div>`])}<div class="btns"><button class="btn w" data-act="repPdf">${ic('pdf')}Attach the report PDF</button><button class="btn p" data-act="repOk">Save report</button></div>`); },
   repPdf: a => { a.innerHTML = ic('check') + 'Report PDF attached'; },
-  repOk: () => { const no = $('#r-no').value.trim(); if (!no) return hud('Enter report no.', 'alert'); REPORTS.push({ id: 'r' + Date.now(), std: $('#r-std').value, lvl: $('#r-lvl').value, fab: S.rFab, lab: $('#r-lab').value, no, valid: $('#r-val').value || '—' }); closeOv(); refresh(); banner('Report saved', 'Every TDS on this fabric now prints the report no. instead of “Target”'); },
+  repOk: () => { const no = $('#r-no').value.trim(); if (!no) return hud('Enter report no.', 'alert'); REPORTS.push({ id: 'r' + Date.now(), std: $('#r-std').value, lvl: $('#r-lvl').value, fab: S.rFab, lab: $('#r-lab').value, no, valid: $('#r-val').value || '—' }); closeOv(); refresh(); banner('Report saved', 'Every TDS on this fabric now says “Tested as per” with the report no.'); },
   task: () => { sheet(`<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>New task</b><span></span></div>${group([`<div class="row col"><textarea id="t-t" placeholder="e.g. Send TDS to Sigma Power"></textarea></div>`])}<div class="sec-h">Give to</div><div class="people">${STAFF.filter(s => s.st !== 'Left').map(s => `<div class="person ${s.id === 'sa' ? 'on' : ''}" onclick="S.tWho='${s.id}';[...this.parentNode.children].forEach(x=>x.classList.toggle('on',x===this))"><span class="avatar" style="background:${s.c}">${s.ini}</span>${s.name.split(' ')[0]}</div>`).join('')}</div><div class="btns"><button class="btn p" data-act="taskOk">Give task</button></div>`); setTimeout(() => $('#t-t') && $('#t-t').focus(), 420); },
   taskOk: () => { const t = $('#t-t').value.trim() || 'New task', who = S.tWho || 'sa'; TASKS.unshift({ id: 't' + Date.now(), t, who, by: ME, due: 'Today', done: false }); closeOv(); refresh(); banner(`Task sent to ${ST(who).name.split(' ')[0]}`, t); },
 };
@@ -317,6 +326,7 @@ const MODS = [
   { go: '/p', name: 'Production', icon: 'factory', cls: 'c-orange', sub: () => `${floorN()} on floor` },
   { go: '/a', name: 'Money', icon: 'rupee', cls: 'c-green', sub: () => inrS(recv()) },
   { go: '/c', name: 'Test Reports', icon: 'award', cls: 'c-teal', sub: () => `${REPORTS.length} on file` },
+  { go: '/s/prices', name: 'Products', icon: 'tag', cls: 'c-red', sub: () => `${PRODUCTS.length}` },
 ];
 const QUICK = [['spark', 'AI TDS', '/tp/new'], ['mail', 'Enquiry', '/s/enq/new'], ['rupee', 'Quote', '/s/quote/new'], ['wallet', 'Payment', '/a?pay=1']];
 const quickHTML = () => `<div class="quick">${QUICK.map(([i, l, g]) => `<div class="qa" data-go="${g}"><span>${ic(i)}</span><span>${l}</span></div>`).join('')}</div>`;
@@ -329,7 +339,8 @@ route(/^\/login$/, () => ({
   <div class="sec-h" style="width:100%;margin-top:26px">Sign in</div>
   ${group([`<div class="row"><span class="lbl">User ID</span><input value="91318 32039" inputmode="tel"></div>`, `<div class="row"><span class="lbl">Password</span><input type="password" value="as@2741"></div>`])}
   <div class="sec-f" style="width:100%">ID and password are given by AAIRASAFE. Forgot? Ask Hussain.</div>
-  <div class="btns"><button class="btn p" data-act="login">Sign in</button><button class="btn w" data-act="bio">${ic('faceid')}Use ${BIO}</button></div></div>`,
+  <div class="btns"><button class="btn p" data-act="login">Sign in</button><button class="btn w" data-act="bio">${ic('faceid')}Use ${BIO}</button></div>
+  <div class="shopcta" data-go="/shop"><span class="ico sm c-red">${ic('shirt')}</span><div><b>Buyer or dealer?</b><span>See our products and send an enquiry — no sign-in needed</span></div>${ic('chevR', 'chev')}</div></div>`,
 }));
 
 route(/^\/$/, () => {
@@ -352,7 +363,7 @@ route(/^\/tp$/, () => {
   return {
     title: 'Studio', tab: 'studio', right: nb('plus', 'data-go="/tp/new"'),
     note: ['Tech Pack Studio (AI)', 'The main new feature. Three ways in: a photo of a garment, the buyer’s words (email, WhatsApp, tender line), or a product from the price list. The AI drafts the full spec, picks fabric from stock, matches standards to test reports on file, fills the size chart, BOM and cost. Out come two PDFs: a short TDS for the buyer and a tech pack for the factory floor.'],
-    body: `${group([row({ icon: 'camera', cls: 'c-navy', t: 'From a photo', s: 'Garment or sample', go: '/tp/new?from=photo' }), row({ icon: 'type', cls: 'c-ai', t: 'From the buyer’s words', s: 'Email, WhatsApp, tender', go: '/tp/new?from=text' }), row({ icon: 'shirt', cls: 'c-red', t: 'From a product', s: 'Price list item', go: '/s/prices' })], 'New with AI')}
+    body: `${group([row({ icon: 'camera', cls: 'c-navy', t: 'From a photo', s: 'Garment or sample', go: '/tp/new?from=photo' }), row({ icon: 'type', cls: 'c-ai', t: 'From the buyer’s words', s: 'Email, WhatsApp, tender', go: '/tp/new?from=text' }), row({ icon: 'shirt', cls: 'c-red', t: 'From a product', s: 'Our products', go: '/s/prices' })], 'New with AI')}
     <div class="sec-h">Tech packs & TDS</div>${seg('tpF', [['all', 'All'], ['Draft', 'Draft'], ['Sent', 'Sent'], ['Approved', 'Approved']])}
     ${group(l.map(t => row({ lead: tpThumb(t), ind: 64, t: t.name, s: `${t.id} · Rev ${String(t.rev).padStart(2, '0')} · ${t.b ? B(t.b).name : 'No buyer yet'}`, v: stPill(t.st), go: '/tp/' + t.id })))}`,
   };
@@ -383,18 +394,18 @@ route(/^\/tp\/([\w-]+)$/, id => {
   if (S.tpTab === 'sizes') tab = sizesFor(tp.type).map(t => `<div class="sec-h">${t[0]}</div><div class="szgrid">${szTable(t)}</div>`).join('') + `<div class="sec-f">AAIRASAFE standard charts. Paste the buyer’s chart in Ask AI to replace them. Tech pack adds ± tolerance.</div>`;
   if (S.tpTab === 'bom') tab = `<div class="kv" style="margin-top:4px"><div><b>${inr(cost)}</b><span>Cost / ${tp.type === 'coverall' || tp.type === 'jacket' ? 'pc' : 'set'}</span></div><div><b>${inr(price)}</b><span>${QUOTES.some(q => q.tp === tp.id) ? 'Quoted' : 'List price'}</span></div><div><b style="color:${mg < 20 ? 'var(--r)' : 'var(--g)'}">${mg}%</b><span>Margin</span></div></div>` +
     group(bom(tp).map(([a, b, q, u, r]) => row({ t: a, s: `${esc(b)} · ${num(q)} ${u} × ₹${num(r)}`, v: inr(q * r) })), 'Bill of material · per piece', `Rates come from Fabric & trims. Order of ${sp.qty} needs ${num(bom(tp)[0][2] * sp.qty)} m main fabric (${num(SKS(sp.fab).qty)} m in stock).`);
-  if (S.tpTab === 'std') tab = group(sp.stds.map(([s, l]) => { const r = repFor(s, sp.fab); return row({ lead: tl(r ? 'g' : 'r'), ind: 44, t: `${s} <small style="display:inline;color:var(--l2)">${STDS[s] ? STDS[s][0] : ''}</small>`, s: `${esc(l)} · ${r ? 'Report ' + r.no : 'No report · prints as TARGET'}`, v: `<a data-act="tpStdDel" data-s="${s}" style="color:var(--r);font-size:14px">Remove</a>` }); }).concat([`<div class="row center" data-act="tpStdAdd">${ic('plusc')} Add standard</div>`]), 'Standards' + A('stds'), 'Green = test report on file for this fabric. The AI never writes “certified” without a report.') + (nr.length ? `<div class="btns"><button class="btn w" data-act="repAdd" data-s="${nr[0][0]}" data-l="${esc(nr[0][1])}" data-f="${sp.fab}">${ic('award')}Add test report for ${nr[0][0]}</button></div>` : '');
+  if (S.tpTab === 'std') tab = group(sp.stds.map(([s, l]) => { const r = repFor(s, sp.fab); return row({ lead: tl(r ? 'g' : 'r'), ind: 44, t: `${s} <small style="display:inline;color:var(--l2)">${STDS[s] ? STDS[s][0] : ''}</small>`, s: `${esc(l)} · ${r ? 'Tested · report ' + r.no : 'No test report yet'}`, v: `<a data-act="tpStdDel" data-s="${s}" style="color:var(--r);font-size:14px">Remove</a>` }); }).concat([`<div class="row center" data-act="tpStdAdd">${ic('plusc')} Add standard</div>`]), 'Standards' + A('stds'), 'Green = test report on file for this fabric. The AI never writes “certified” without a report.') + (nr.length ? `<div class="btns"><button class="btn w" data-act="repAdd" data-s="${nr[0][0]}" data-l="${esc(nr[0][1])}" data-f="${sp.fab}">${ic('award')}Add test report for ${nr[0][0]}</button></div>` : '');
   return {
     title: tp.id, back: ['Studio', '/tp'], tab: 'studio', large: false, noTabs: true, cls: 'ask', right: nb('share', 'data-act="tpDocs"'),
     note: ['Tech pack editor', 'The AI draft, ready to check. The sketch is coloured from the spec, so every change shows at once. Spec, Sizes, BOM & cost, and Standards. Type a change in Ask AI at the bottom (“make it navy and orange”, “add vertical shoulder tape”, “12 cal”, “no branding”). Standards without a test report print as TARGET. Approve sends it to the floor; “Save as new rev” keeps Rev 01, 02… like the TDS files today.'],
     body: `<div class="edh"><h2>${esc(tp.name)}</h2><div>Rev ${String(tp.rev).padStart(2, '0')} · ${tp.date} · ${tp.b ? esc(B(tp.b).name) : 'No buyer'}</div>${stPill(tp.st)}</div>
     <div class="skcard">${sketch(sp, tp.type, S.tpView, false)}${seg('tpView', [['front', 'Front'], ['back', 'Back']])}</div>
-    ${nr.length ? `<div class="ainote" data-act="set" data-k="tpTab" data-v="std">${ic('alert')}<div><b>${nr.length} standard${nr.length > 1 ? 's' : ''} without a test report</b><span>The TDS will print TARGET, not “complies”.</span></div>${ic('chevR', 'chev')}</div>` : `<div class="ainote ok">${ic('shield')}<div><b>All standards have test reports</b><span>The TDS prints the report numbers.</span></div></div>`}
+    ${nr.length ? `<div class="ainote" data-act="set" data-k="tpTab" data-v="std">${ic('alert')}<div><b>${nr.length} standard${nr.length > 1 ? 's' : ''} without a test report</b><span>TDS shows “Test report awaited” until you add it.</span></div>${ic('chevR', 'chev')}</div>` : `<div class="ainote ok">${ic('shield')}<div><b>All standards have test reports</b><span>The TDS prints the report numbers.</span></div></div>`}
     <div class="sec-h">Branding on the TDS</div><div class="seg">${[['aira', 'AAIRASAFE'], ['buyer', 'Buyer logo'], ['none', 'None']].map(([v, l]) => `<button class="${tp.brand === v ? 'on' : ''}" data-act="tpBrand" data-v="${v}">${l}</button>`).join('')}</div>
     <div style="height:12px"></div>${seg('tpTab', [['spec', 'Spec'], ['sizes', 'Sizes'], ['bom', 'BOM & cost'], ['std', 'Standards']])}${tab}
     <div class="btns two"><button class="btn p" data-go="/doc/tds/${tp.id}">${ic('file')}TDS</button><button class="btn s" data-go="/doc/tpk/${tp.id}">${ic('scissors')}Tech pack</button></div>
     <div class="sec-f" style="padding-top:6px">TDS goes to the buyer, tech pack to the factory.</div>
-    ${group([tp.st !== 'Approved' ? `<div class="row center" data-act="tpApprove">Approve and send to floor</div>` : '', `<div class="row center" data-act="tpRev">Save as Rev ${String(tp.rev + 1).padStart(2, '0')}</div>`].filter(Boolean))}`,
+    ${docsGroup(tp)}${group([tp.st !== 'Approved' ? `<div class="row center" data-act="tpApprove">Approve and send to floor</div>` : '', `<div class="row center" data-act="tpRev">Save as Rev ${String(tp.rev + 1).padStart(2, '0')}</div>`].filter(Boolean))}`,
     float: `<div class="askwrap"><div class="asksug">${['Add vertical shoulder tape', 'Navy and orange', 'Make it 12 cal arc flash', 'Buyer logo on chest and back', 'No branding', '350 GSM treated FR'].map(q => `<button data-act="ask" data-q="${q}">${q}</button>`).join('')}</div><div class="askbar">${ic('spark')}<input id="ask-in" placeholder="Ask AI to change something" autocomplete="off"><button data-act="ask">${ic('send')}</button></div></div>`,
   };
 });
@@ -405,13 +416,13 @@ route(/^\/s$/, () => ({
   note: ['Sales', 'B2B flow: enquiry (email, WhatsApp, visit, tender) → AI tech pack/TDS → quotation → buyer PO → order on the floor. Buyers carry a payment signal.'],
   body: `<div class="funnel" style="grid-template-columns:repeat(4,1fr)">${['New', 'Quoted', 'Won', 'Lost'].map(s => `<div data-go="/s/enq?t=${s}"><b>${ENQS.filter(e => e.st === s).length}</b><span>${s}</span></div>`).join('')}</div>
   ${group(ENQS.filter(e => e.st === 'New').map(enqRow), 'New enquiries')}
-  ${group([row({ icon: 'mail', cls: 'c-navy', t: 'Enquiries', v: ENQS.length, go: '/s/enq' }), row({ icon: 'rupee', cls: 'c-orange', t: 'Quotations', v: QUOTES.length, go: '/s/quotes' }), row({ icon: 'building', cls: 'c-teal', t: 'Buyers', v: BUYERS.length, go: '/s/buyers' }), row({ icon: 'tag', cls: 'c-red', t: 'Price list', v: PRODUCTS.length, go: '/s/prices' }), row({ icon: 'spark', cls: 'c-ai', t: 'Tech packs', v: TECHPACKS.length, go: '/tp' }), row({ icon: 'factory', cls: 'c-green', t: 'Orders', v: ORDERS.length, go: '/p' })], 'All')}`,
+  ${group([row({ icon: 'mail', cls: 'c-navy', t: 'Enquiries (LMS)', v: ENQS.length, go: '/s/enq' }), row({ icon: 'rupee', cls: 'c-orange', t: 'Quotations', v: QUOTES.length, go: '/s/quotes' }), row({ icon: 'building', cls: 'c-teal', t: 'Buyers', v: BUYERS.length, go: '/s/buyers' }), row({ icon: 'tag', cls: 'c-red', t: 'Products', v: PRODUCTS.length, go: '/s/prices' }), row({ icon: 'spark', cls: 'c-ai', t: 'Tech packs', v: TECHPACKS.length, go: '/tp' }), row({ icon: 'factory', cls: 'c-green', t: 'Orders', v: ORDERS.length, go: '/p' })], 'All')}`,
 }));
-const enqRow = e => row({ icon: 'mail', cls: e.st === 'New' ? 'c-navy' : 'c-gray', t: B(e.b).name, s: `${e.id} · ${esc(e.t.length > 52 ? e.t.slice(0, 50) + '…' : e.t)}`, v: `${e.qty}<br><small>${e.unit}</small>`, vk: 1, go: '/s/enq/' + e.id });
+const enqRow = e => row({ icon: 'mail', cls: e.st === 'New' ? 'c-navy' : 'c-gray', t: B(e.b).name, s: `${e.id}${e.src === 'App' || e.src === 'Sheet' ? ' · ' + (e.src === 'App' ? 'from app' : 'from sheet') : ''} · ${esc(e.t.length > 52 ? e.t.slice(0, 50) + '…' : e.t)}`, v: `${e.qty}<br><small>${e.unit}</small>`, vk: 1, go: '/s/enq/' + e.id });
 route(/^\/s\/enq$/, () => { if (Q.get('t') && FRESH) S.enqTab = Q.get('t'); return {
-  title: 'Enquiries', back: ['Sales', '/s'], tab: 'home', right: nb('plus', 'data-go="/s/enq/new"'),
+  title: 'Enquiries', back: ['Sales', '/s'], tab: 'home', right: nb('plus', 'data-act="enqAdd"'),
   note: ['Enquiries', 'Every buyer enquiry in one list, by stage. Lost ones keep the reason, so Hussain sees why deals go.'],
-  body: `${seg('enqTab', [['New', 'New'], ['Quoted', 'Quoted'], ['Won', 'Won'], ['Lost', 'Lost']])}${group(ENQS.filter(e => e.st === S.enqTab).map(enqRow)) || '<div class="empty">Nothing here</div>'}`,
+  body: `${group([row({ icon: 'table', cls: 'c-green', t: 'Import leads from a sheet', s: 'Excel or CSV — each row becomes an enquiry', act: 'importSheet' })])}<div style="height:14px"></div>${seg('enqTab', [['New', 'New'], ['Quoted', 'Quoted'], ['Won', 'Won'], ['Lost', 'Lost']])}${group(ENQS.filter(e => e.st === S.enqTab).map(enqRow)) || '<div class="empty">Nothing here</div>'}`,
 }; });
 route(/^\/s\/enq\/new$/, () => ({
   title: 'New enquiry', back: ['Enquiries', '/s/enq'], tab: 'home', large: false, noTabs: true,
@@ -424,9 +435,9 @@ route(/^\/s\/enq\/new$/, () => ({
 route(/^\/s\/enq\/([\w-]+)$/, id => {
   const e = EQ(id) || ENQS[0], b = B(e.b), stg = ['New', 'Quoted', 'Won'], si = stg.indexOf(e.st);
   return {
-    title: e.id, back: ['Enquiries', '/s/enq'], tab: 'home', large: false,
+    title: e.id, back: ['Enquiries', '/s/enq'], tab: 'home', large: false, right: nbt('Edit', `data-go="/edit/enq/${e.id}"`),
     note: ['Enquiry', 'What the buyer asked for, in their words. One tap makes the AI tech pack and TDS from this text, then the quotation. Won turns it into an order.'],
-    body: `<div class="card"><div style="font-size:13px;color:var(--l2)">${e.date} · ${e.src || '—'}</div><b style="font-size:19px;display:block;margin:4px 0 6px">${esc(b.name)}</b><div style="font-size:16px;line-height:1.4">${esc(e.t)}</div><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">${pill('b', `${e.qty} ${e.unit}`)}${pill('o', 'Need by ' + e.need)}${stPill(e.st)}</div></div>
+    body: `<div class="card"><div style="font-size:13px;color:var(--l2)">${e.date} · ${e.src || '—'}</div><b style="font-size:19px;display:block;margin:4px 0 6px">${esc(b.name)}</b><div style="font-size:16px;line-height:1.4">${esc(e.t)}</div><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">${pill('b', `${e.qty} ${e.unit}`)}${pill('o', 'Need by ' + e.need)}${stPill(e.st)}</div></div>${cfGroup('enq', e)}
     <div style="height:12px"></div><div class="actions"><div data-act="call">${ic('phone')}<span>Call</span></div><div data-act="wa">${ic('msg')}<span>WhatsApp</span></div><div data-go="/s/buyer/${b.id}">${ic('building')}<span>Buyer</span></div><div data-act="enqStage" data-id="${e.id}" data-s="Lost">${ic('x')}<span>Lost</span></div></div>
     ${e.st !== 'Lost' ? `<div class="sec-h">Stage</div><div class="lstages">${stg.map((s, i) => `<div class="${i < si ? 'done' : ''} ${i === si ? 'now' : ''}"><i></i><span>${s}</span></div>`).join('')}</div>` : `<div class="sec-f" style="margin-top:12px">Lost · ${esc(e.why || 'reason not given')}</div>`}
     ${group([e.tp ? row({ icon: 'spark', cls: 'c-ai', t: 'Tech pack', v: e.tp, go: '/tp/' + e.tp }) : '', e.q ? row({ icon: 'rupee', cls: 'c-orange', t: 'Quotation', v: e.q, go: '/doc/quote/' + e.q }) : '', e.o ? row({ icon: 'factory', cls: 'c-green', t: 'Order', v: e.o, go: '/p/order/' + e.o }) : ''].filter(Boolean))}
@@ -434,7 +445,7 @@ route(/^\/s\/enq\/([\w-]+)$/, id => {
   };
 });
 route(/^\/s\/quote\/new$/, () => {
-  if (FRESH) { const e = Q.get('enq') ? EQ(Q.get('enq')) : null, tp = Q.get('tp') ? TP(Q.get('tp')) : e && e.tp ? TP(e.tp) : null; S.qEnq = e ? e.id : null; S.qTp = tp ? tp.id : null; S.qBuyer = e ? e.b : tp && tp.b ? tp.b : 'b5'; S.qProd = tp ? guessProd(tp) : e ? guessProd({ type: aiRead(e.t, defSpec('coverall'), 'coverall').type, spec: aiRead(e.t, defSpec('coverall'), 'coverall').sp }) : 'AS-IFR-CA'; S.qQty = e ? e.qty : tp ? tp.spec.qty : 50; }
+  if (FRESH) { const e = Q.get('enq') ? EQ(Q.get('enq')) : null, tp = Q.get('tp') ? TP(Q.get('tp')) : e && e.tp ? TP(e.tp) : null; S.qEnq = e ? e.id : null; S.qTp = tp ? tp.id : null; S.qBuyer = e ? e.b : tp && tp.b ? tp.b : 'b5'; S.qProd = tp ? guessProd(tp) : e ? guessProd({ type: aiRead(e.t, defSpec('coverall'), 'coverall').type, spec: aiRead(e.t, defSpec('coverall'), 'coverall').sp }) : 'AS-IFR-CA'; S.qQty = e ? e.qty : tp ? tp.spec.qty : 50; if (Q.get('prod')) S.qProd = Q.get('prod'); S.qGst = null; }
   const p = PR(S.qProd), tp = S.qTp && TP(S.qTp), cost = tp ? bomCost(tp) : null;
   return {
     title: 'Quotation', back: ['Back', '/s'], tab: 'home', large: false, noTabs: true,
@@ -442,7 +453,8 @@ route(/^\/s\/quote\/new$/, () => {
     body: `<div class="sec-h">Buyer</div><div class="chips" style="flex-wrap:wrap">${BUYERS.map(b => `<button class="chip ${S.qBuyer === b.id ? 'on' : ''}" data-act="set" data-k="qBuyer" data-v="${b.id}">${b.name.split(' ').slice(0, 2).join(' ')}</button>`).join('')}</div>
     <div class="sec-h">Product</div>${group([row({ lead: thumb(p.id), ind: 64, t: p.name, s: `${p.id} · ${p.spec}`, v: inr(p.price), act: 'set', data: 'data-k="qPick" data-v="1"' })])}
     ${S.qPick ? group(PRODUCTS.map(x => row({ lead: thumb(x.id), ind: 64, t: x.name, s: x.spec, v: inr(x.price), act: 'set', data: `data-k="qProd" data-v="${x.id}" onclick="S.qPick=0"` })), 'Choose product') : ''}
-    ${group([`<div class="row"><span class="lbl">Quantity</span><input id="q-qty" inputmode="numeric" value="${S.qQty}"></div>`, `<div class="row"><span class="lbl">Rate ₹</span><input id="q-rate" inputmode="numeric" value="${p.price}"></div>`, `<div class="row"><span class="lbl">Valid till</span><input value="15 Jan 2027"></div>`], 'Terms', 'GST and freight extra. Delivery 3–4 weeks from PO.')}
+    ${group([`<div class="row"><span class="lbl">Quantity</span><input id="q-qty" inputmode="numeric" value="${S.qQty}"></div>`, `<div class="row"><span class="lbl">Rate ₹</span><input id="q-rate" inputmode="numeric" value="${p.price}"></div>`, `<div class="row"><span class="lbl">GST %</span><input id="q-gst" inputmode="decimal" value="${S.qGst ?? p.gst}"></div>`, `<div class="row"><span class="lbl">Valid till</span><input value="15 Jan 2027"></div>`], 'Terms', `GST for ${esc(p.name)} is ${p.gst}% (set in Products). Change it here for this quotation only. Freight extra.`)}
+    <div class="chips">${[0, 5, 12, 18, 28].map(g => `<button class="chip ${(S.qGst ?? p.gst) === g ? 'on' : ''}" data-act="set" data-k="qGst" data-v="${g}">GST ${g}%</button>`).join('')}</div>
     ${cost ? `<div class="kv" style="margin-top:12px"><div><b>${inr(cost)}</b><span>Cost (${tp.id})</span></div><div><b>${inr(p.price)}</b><span>Rate</span></div><div><b style="color:var(--g)">${Math.round((p.price - cost) / p.price * 100)}%</b><span>Margin</span></div></div>` : ''}
     <div class="btns"><button class="btn p" data-act="saveQuote">${ic('pdf')}Make quotation PDF</button></div>`,
   };
@@ -460,18 +472,18 @@ route(/^\/s\/buyers$/, () => ({
 route(/^\/s\/buyer\/(\w+)$/, id => {
   const b = B(id);
   return {
-    title: b.name, back: ['Buyers', '/s/buyers'], tab: 'home', large: false,
+    title: b.name, back: ['Buyers', '/s/buyers'], tab: 'home', large: false, right: nbt('Edit', `data-go="/edit/buyer/${b.id}"`),
     note: ['Buyer', 'Contact, money due, and everything with this buyer: enquiries, tech packs, orders.'],
-    body: `<div class="card"><b style="font-size:20px">${b.name}</b><div style="color:var(--l2);margin-top:2px">${b.city} · ${b.ind}</div><div style="margin-top:6px">${b.who} · ${b.phone}</div></div><div style="height:12px"></div>
+    body: `<div class="card"><b style="font-size:20px">${b.name}</b><div style="color:var(--l2);margin-top:2px">${b.kind || 'Direct buyer'} · ${b.city} · ${b.ind}</div><div style="margin-top:6px">${b.who} · ${b.phone}</div></div>${cfGroup('buyer', b)}<div style="height:12px"></div>
     <div class="actions"><div data-act="call">${ic('phone')}<span>Call</span></div><div data-act="wa">${ic('msg')}<span>WhatsApp</span></div><div data-go="/s/quote/new">${ic('rupee')}<span>Quote</span></div><div data-act="remind" data-b="${b.id}">${ic('bell')}<span>Remind</span></div></div>
     <div class="kv two" style="margin-top:12px"><div><b>${inr(b.bal)}</b><span>Due</span></div><div><b>${b.avg || '—'} ${b.avg ? 'days' : ''}</b><span>Average to pay</span></div></div>
-    ${group(ENQS.filter(e => e.b === id).map(enqRow), 'Enquiries')}${group(TECHPACKS.filter(t => t.b === id).map(t => row({ lead: tpThumb(t), ind: 64, t: t.name, s: t.id, v: stPill(t.st), go: '/tp/' + t.id })), 'Tech packs')}${group(ORDERS.filter(o => o.b === id).map(ordRow), 'Orders')}`,
+    ${group(ENQS.filter(e => e.b === id).map(enqRow), 'Enquiries')}${group(TECHPACKS.filter(t => t.b === id).map(t => row({ lead: tpThumb(t), ind: 64, t: t.name, s: t.id, v: stPill(t.st), go: '/tp/' + t.id })), 'Tech packs')}${group(ORDERS.filter(o => o.b === id).map(ordRow), 'Orders')}${docsGroup(b)}`,
   };
 });
 route(/^\/s\/prices$/, () => ({
-  title: 'Price list', back: ['Sales', '/s'], tab: 'home', right: nb('share', 'data-go="/doc/report/prices"'),
-  note: ['Price list', 'The AAIRASAFE indicative price list (14 lines, 4 groups). Tap a product to make its TDS with AI.'],
-  body: GROUPS.map(g => group(PRODUCTS.filter(p => p.grp === g.id).map(p => row({ lead: thumb(p.id), ind: 64, t: p.name, s: p.spec, v: inr(p.price), go: '/tp/new?prod=' + p.id })), g.name)).join('') + '<div class="sec-f">Prices in INR; GST and freight extra. Indicative — vary with fabric, design, quantity.</div>',
+  title: 'Products', back: ['Back', '/s'], tab: 'home', right: nb('share', 'data-go="/doc/report/prices"') + nb('plus', 'data-go="/edit/product/new"'),
+  note: ['Products', 'Every AAIRASAFE product with photo, price and GST %. Add new ones with +. “Shown to buyers” decides what dealers and direct buyers see in the app before they sign in. Tap a product to edit it, make its TDS with AI, or quote it.'],
+  body: GROUPS.map(g => group(PRODUCTS.filter(p => p.grp === g.id).map(p => row({ lead: thumb(p.id), ind: 64, t: p.name, s: `${p.spec}<br>${inr(p.price)} + GST ${p.gst}%${p.show === false ? ' · hidden from buyers' : ''}`, go: '/s/product/' + p.id })), g.name)).join('') + '<div class="sec-f">Prices in INR, freight extra. Indicative — vary with fabric, design, quantity.</div>',
 }));
 
 /* ---------- Production ---------- */
@@ -490,19 +502,19 @@ route(/^\/p$/, () => {
 route(/^\/p\/order\/([\w-]+)$/, id => {
   const o = ORD(id) || ORDERS[0], i = stIdx(o.stage), tp = o.tp && TP(o.tp);
   return {
-    title: o.id, back: ['Production', '/p'], tab: 'home', large: false,
+    title: o.id, back: ['Production', '/p'], tab: 'home', large: false, right: nbt('Edit', `data-go="/edit/order/${o.id}"`),
     note: ['Order on the floor', 'One order, one tracker. Rafiq moves it stage by stage from his phone; Hussain sees it live. The approved tech pack opens from here.'],
     body: `<div class="card" style="display:flex;gap:12px;align-items:center">${thumb(o.p, '')}<div><b style="font-size:17px">${PR(o.p).name}</b><div style="color:var(--l2);font-size:14px">${B(o.b).name} · ${o.col}<br>PO ${o.po} · due ${o.due}</div></div></div>
-    <div class="kv" style="margin-top:12px"><div><b>${o.qty}</b><span>Ordered</span></div><div><b>${o.done}</b><span>Done</span></div><div><b>${o.due}</b><span>Due</span></div></div>
-    <div class="track">${STAGES.map(([k, n], j) => `<div class="tstep ${j < i ? 'done' : j === i ? 'now' : ''}"><i>${j < i ? ic('check') : j + 1}</i><div><b>${n}</b><span>${j < i ? 'Done' : j === i ? (k === 'stitch' ? `${o.done} of ${o.qty} stitched` : k === 'sent' ? (o.lr || 'Sent') : 'Now') : ''}</span></div></div>`).join('')}</div>
-    ${group([tp ? row({ icon: 'spark', cls: 'c-ai', t: 'Tech pack', s: `${tp.name} · Rev ${String(tp.rev).padStart(2, '0')}`, go: '/doc/tpk/' + tp.id }) : row({ icon: 'spark', cls: 'c-gray', t: 'No tech pack linked', s: 'Make one in Studio', go: '/tp/new' }), row({ icon: 'building', cls: 'c-teal', t: B(o.b).name, go: '/s/buyer/' + o.b })])}
-    <div class="btns">${o.stage === 'stitch' ? `<button class="btn s" data-act="addDone" data-id="${o.id}">${ic('plus')}20 more stitched</button>` : ''}${o.stage !== 'sent' ? `<button class="btn p" data-act="nextStage" data-id="${o.id}">${ic('check')}Move to ${STAGES[i + 1][1]}</button>` : ''}</div>`,
+    <div class="kv" style="margin-top:12px"><div><b>${o.qty}</b><span>Ordered</span></div><div><b>${o.done}</b><span>${stName(o.stage)} done</span></div><div><b>${o.due}</b><span>Due</span></div></div>
+    <div class="track">${STAGES.map(([k, n], j) => `<div class="tstep ${j < i ? 'done' : j === i ? 'now' : ''}"><i>${j < i ? ic('check') : j + 1}</i><div><b>${n}</b><span>${j < i ? 'Done' : j === i ? (['cut', 'stitch', 'tape', 'qc'].includes(k) ? `${o.done} of ${o.qty} done` : k === 'sent' ? (o.lr || 'Sent') : 'Now') : ''}</span></div></div>`).join('')}</div>
+    ${group([tp ? row({ icon: 'spark', cls: 'c-ai', t: 'Tech pack', s: `${tp.name} · Rev ${String(tp.rev).padStart(2, '0')}`, go: '/doc/tpk/' + tp.id }) : row({ icon: 'spark', cls: 'c-gray', t: 'No tech pack linked', s: 'Make one in Studio', go: '/tp/new' }), row({ icon: 'building', cls: 'c-teal', t: B(o.b).name, go: '/s/buyer/' + o.b })])}${cfGroup('order', o)}${docsGroup(o)}
+    <div class="btns">${['cut', 'stitch', 'tape', 'qc'].includes(o.stage) ? `<button class="btn s" data-act="addDone" data-id="${o.id}">${ic('plus')}Add pieces done</button>` : ''}${o.stage !== 'sent' ? `<button class="btn p" data-act="nextStage" data-id="${o.id}">${ic('check')}Move to ${STAGES[i + 1][1]}</button>` : ''}</div>`,
   };
 });
 route(/^\/p\/stock$/, () => ({
-  title: 'Fabric & trims', back: ['Production', '/p'], tab: 'home', right: nb('share', 'data-act="export" data-key="stock"'),
+  title: 'Fabric & trims', back: ['Production', '/p'], tab: 'home', right: nb('share', 'data-act="export" data-key="stock"') + nb('plus', 'data-act="stockNew"'),
   note: ['Fabric & trims', 'Stock with a minimum and a cost rate. Rates feed every tech pack’s cost. Tap to add stock or order from the supplier on WhatsApp.'],
-  body: `${seg('stCat', [['Fabric', 'Fabric'], ['Trims', 'Trims']])}${group(STOCK.filter(s => s.cat === S.stCat).map(s => row({ lead: tl(stockSig(s)), ind: 44, t: s.name, s: `Minimum ${num(s.min)} · ₹${s.rate}/${s.unit}`, v: `${num(s.qty)} <small>${s.unit}</small>`, vk: 1, act: 'stockIn', data: `data-id="${s.id}"` })))}`,
+  body: `${seg('stCat', [['Fabric', 'Fabric'], ['Trims', 'Trims']])}${group(STOCK.filter(s => s.cat === S.stCat).map(s => row({ lead: swatch(s), ind: 58, t: s.name, s: `${s.colName || '—'}${s.gsm ? ' · ' + s.gsm + ' GSM' : ''} · ₹${s.rate}/${s.unit}`, v: `<span style="color:${stockSig(s) === 'r' ? 'var(--r)' : 'inherit'}">${num(s.qty)}</span> <small>${stockSig(s) === 'r' ? 'low · min ' + num(s.min) : s.unit}</small>`, vk: 1, go: '/p/stock/' + s.id })))}`,
 }));
 
 /* ---------- Money ---------- */
@@ -524,8 +536,8 @@ route(/^\/c$/, () => {
   const need = []; TECHPACKS.forEach(t => noRep(t).forEach(([s, l]) => { if (!need.some(n => n[0] === s && n[2] === t.spec.fab)) need.push([s, l, t.spec.fab]); }));
   return {
     title: 'Test Reports', back: ['Home', '/'], tab: 'home', right: nb('plus', 'data-act="repAdd"'),
-    note: ['Test reports', 'The truth behind every TDS. A report is saved against a standard and a fabric. When one exists, the AI prints its number on the TDS; when it doesn’t, the TDS says TARGET. “Needed” lists standards the tech packs claim but no report covers yet.'],
-    body: `${group(REPORTS.map(r => row({ lead: tl('g'), ind: 44, t: `${r.std} · ${r.lvl}`, s: `${SKS(r.fab).name}<br>${r.lab} · ${r.no} · valid till ${r.valid}${r.sample ? ' · sample' : ''}`, v: ic('pdf') })), 'On file')}
+    note: ['Test reports', 'The truth behind every TDS. A report is saved against a standard and a fabric. When one exists, the TDS says “Tested as per …” with the report number; when it doesn’t, the TDS says “Test report awaited”. Upload the report PDF or photo here. “Needed” lists standards the tech packs claim but no report covers yet.'],
+    body: `${group(REPORTS.map(r => row({ lead: tl('g'), ind: 44, t: `${r.std} · ${r.lvl}`, s: `${SKS(r.fab).name}<br>${r.lab} · ${r.no} · valid till ${r.valid}${r.file ? ' · ' + esc(r.file.name) : r.sample ? ' · sample, no file' : ''}`, v: `<span style="color:${r.file ? 'var(--tint)' : 'var(--l3)'}">${ic('pdf')}</span>`, act: 'repOpen', data: `data-id="${r.id}"` })), 'On file', 'Tap a report to open, share or edit it.')}
     ${group(need.map(([s, l, f]) => row({ lead: tl('r'), ind: 44, t: `${s} · ${l}`, s: SKS(f).name, v: '<span style="color:var(--tint);font-size:15px">Add</span>', act: 'repAdd', data: `data-s="${s}" data-l="${esc(l)}" data-f="${f}"` })), 'Needed by tech packs', 'Send fabric to an accredited lab (e.g. NITRA Ghaziabad, BTRA Mumbai) and add the report here.')}
     ${group(Object.entries(STDS).map(([s, [c, d]]) => row({ t: s, s: d, v: `<small>${c}</small>` })), 'Standards the AI knows')}`,
   };
@@ -549,7 +561,7 @@ route(/^\/me$/, () => ({
   title: 'Me', tab: 'me',
   note: ['Me & settings', 'Profile, users and access, AI settings, firm details printed on every PDF, sign out.'],
   body: `<div class="card mecard"><span class="avwrap" data-act="photo">${meAv('lg')}<i>${ic('camera')}</i></span><div style="flex:1;min-width:0"><b style="font-size:20px;display:block">Hussain</b><div style="color:var(--l2);font-size:15px">Owner · AAIRASAFE</div><div style="font-size:15px;margin-top:4px"><span class="blue" data-act="photo" style="cursor:pointer">${S.photo ? 'Change photo' : 'Upload photo'}</span></div></div></div>
-  ${group([row({ icon: 'users', cls: 'c-navy', t: 'Users & access', v: STAFF.filter(s => s.st !== 'Left').length, go: '/me/users' }), row({ icon: 'spark', cls: 'c-ai', t: 'AI settings', go: '/me/ai' }), row({ icon: 'tag', cls: 'c-red', t: 'Price list', v: PRODUCTS.length, go: '/s/prices' }), row({ icon: 'building', cls: 'c-teal', t: 'Firm details', go: '/me/firm' })])}
+  ${group([row({ icon: 'users', cls: 'c-navy', t: 'Users & access', v: STAFF.filter(s => s.st !== 'Left').length, go: '/me/users' }), row({ icon: 'spark', cls: 'c-ai', t: 'AI settings', go: '/me/ai' }), row({ icon: 'tag', cls: 'c-red', t: 'Products', v: PRODUCTS.length, go: '/s/prices' }), row({ icon: 'building', cls: 'c-teal', t: 'Firm details', go: '/me/firm' }), row({ icon: 'edit', cls: 'c-indigo', t: 'Custom fields', s: 'Add your own fields anywhere', go: '/me/fields' })])}
   ${group([row({ icon: 'out', cls: 'c-red', t: 'Sign out', act: 'signout' })])}`,
 }));
 route(/^\/me\/users$/, () => ({
@@ -571,14 +583,14 @@ route(/^\/me\/users\/(\w+)$/, id => {
 route(/^\/me\/ai$/, () => ({
   title: 'AI settings', back: ['Me', '/me'], tab: 'me',
   note: ['AI settings', 'Rules the AI follows on every tech pack. The honesty rule is locked on: no “complies” or “certified” without a test report on file.'],
-  body: `${group([`<div class="row"><div class="t">Never write “certified” without a report<small>Locked on — prints TARGET instead</small></div><span class="sw on" style="opacity:.5"></span></div>`, `<div class="row"><div class="t">Use AAIRASAFE size charts<small>Unless the buyer sends one</small></div><span class="sw on" data-act="tog"></span></div>`, `<div class="row"><div class="t">Pick fabric from stock first</div><span class="sw on" data-act="tog"></span></div>`, `<div class="row"><div class="t">Learn from my edits<small>Next drafts follow your changes</small></div><span class="sw on" data-act="tog"></span></div>`], 'Rules')}
+  body: `${group([`<div class="row"><div class="t">Never write “certified” without a report<small>Locked on — no report = “Test report awaited”</small></div><span class="sw on" style="opacity:.5"></span></div>`, `<div class="row"><div class="t">Use AAIRASAFE size charts<small>Unless the buyer sends one</small></div><span class="sw on" data-act="tog"></span></div>`, `<div class="row"><div class="t">Pick fabric from stock first</div><span class="sw on" data-act="tog"></span></div>`, `<div class="row"><div class="t">Learn from my edits<small>Next drafts follow your changes</small></div><span class="sw on" data-act="tog"></span></div>`], 'Rules')}
   ${group([row({ t: 'Default branding', v: 'AAIRASAFE' }), row({ t: 'TDS length', v: '2 pages' }), row({ t: 'Tech pack length', v: '2 pages' })], 'Documents', 'Short on purpose: buyers read key specs only.')}
   ${group([row({ t: 'AI model', v: 'Claude · via company server' }), row({ t: 'Drafts this month', v: TECHPACKS.length })], 'Engine')}`,
 }));
 route(/^\/me\/firm$/, () => ({
   title: 'Firm details', back: ['Me', '/me'], tab: 'me',
   note: ['Firm details', 'Printed on every TDS (when branded), quotation and report. GSTIN and bank to be added.'],
-  body: `<div class="card" style="text-align:center"><img src="assets/logo-h.png" alt="AAIRASAFE" style="width:86%"></div>${group(Object.entries({ Name: FIRM.name, Address: FIRM.addr, Phone: FIRM.phone, Email: FIRM.mail, Web: FIRM.web, GSTIN: FIRM.gst, Bank: FIRM.bank }).map(([k, v]) => row({ t: k, v })))}`,
+  body: `<div class="card" style="text-align:center"><img src="assets/logo-h.png" alt="AAIRASAFE" style="width:86%"></div>${group([['Name', 'name'], ['Address', 'addr'], ['Phone', 'phone'], ['Email', 'mail'], ['Web', 'web'], ['GSTIN', 'gst'], ['Bank', 'bank']].map(([l, k]) => `<div class="row"><span class="lbl">${l}</span><input data-firm="${k}" value="${esc(FIRM[k])}"></div>`), '', 'Tap any line to change it. Saved as you type.')}`,
 }));
 
 /* ---------- PDF documents ---------- */
@@ -595,19 +607,19 @@ route(/^\/doc\/tds\/([\w-]+)$/, id => {
   const foot = tp.brand === 'aira' ? `<div class="contact">${FIRM.phone} · ${FIRM.mail} · ${FIRM.web} · Lucknow, India</div>` : '<div style="margin-top:auto"></div>';
   return {
     title: 'TDS', back: ['Tech pack', '/tp/' + tp.id], noTabs: true, large: false,
-    note: ['TDS · for the buyer', 'Two pages, key specs only — the way Hussain’s TDS files are made today. Page 1: drawing, features, fabric. Page 2: standards (report no. or TARGET), size chart, care. Header follows the branding switch: AAIRASAFE, buyer logo, or none.'],
+    note: ['TDS · for the buyer', 'Two pages, key specs only — the way Hussain’s TDS files are made today. Page 1: drawing, features, fabric. Page 2: standards (“Tested as per …” with the report no., or “Test report awaited”), size chart, care. Header follows the branding switch: AAIRASAFE, buyer logo, or none.'],
     body: `<div class="pages"><div class="paper tds">${brandHead(tp)}
       <div class="tdsh"><div><span>TECHNICAL DATA SHEET</span><b>${esc(tp.name)}</b></div><em>${rv}<br>${esc(sp.colName)}</em></div>
       <div class="two">${sketch(sp, tp.type, 'front')}<div><div class="sh" style="margin-top:0">Key features</div><ul class="feat">${feats.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div></div>
       <div class="sh">Fabric</div><table>${[['Fabric', sp.fabric], ['Composition', sp.comp], ['Weight', sp.gsm + ' GSM'], ['Weave', sp.weave], ['FR type', sp.fr], ['Colour', sp.colName]].map(([a, b]) => `<tr><td style="width:34%;color:#6e6e73">${a}</td><td>${esc(b)}</td></tr>`).join('')}</table>
       ${foot}<div class="pgno">1 / 2</div></div>
       <div class="paper tds">${brandHead(tp)}
-      <div class="sh" style="margin-top:12px">Standards</div><table><tr><th>Standard</th><th>Country</th><th>Level</th><th class="r">Result</th></tr>${sp.stds.map(([s, l]) => { const r = repFor(s, sp.fab); return `<tr><td>${s}</td><td>${STDS[s] ? STDS[s][0] : ''}</td><td>${esc(l)}</td><td class="r ${r ? 'okr' : 'tg'}">${r ? 'Complies · ' + r.no : 'TARGET'}</td></tr>`; }).join('') || '<tr><td colspan="4">Not a flame-resistant garment</td></tr>'}</table>
-      ${noRep(tp).length ? '<div class="cnote">TARGET = the level this garment is made for. Test report to follow.</div>' : ''}
+      <div class="sh" style="margin-top:12px">Standards</div><table><tr><th>Standard</th><th>Country</th><th>Level</th><th class="r">Result</th></tr>${sp.stds.map(([s, l]) => { const r = repFor(s, sp.fab); return `<tr><td>${s}</td><td>${STDS[s] ? STDS[s][0] : ''}</td><td>${esc(l)}</td><td class="r ${r ? 'okr' : 'tg'}">${r ? `Tested as per ${s}<br><small>${r.lab.split(',')[0]} · ${r.no}</small>` : 'Test report awaited'}</td></tr>`; }).join('') || '<tr><td colspan="4">Not a flame-resistant garment</td></tr>'}</table>
+      ${noRep(tp).length ? '<div class="cnote">Test report awaited = the garment is made to this level; the test report will be shared when received.</div>' : ''}
       <div class="sh">Size chart</div>${sizesFor(tp.type).map(t => szTable(t)).join('<div style="height:5px"></div>')}
       <div class="sh">Care</div><div>${careText(sp)}</div>
       ${foot}<div class="pgno">2 / 2</div></div></div><div style="height:90px"></div>`,
-    float: docFloat('TDS · ' + tp.name),
+    float: docFloat('TDS · ' + tp.name), mount: el => prepPDF(el),
   };
 });
 route(/^\/doc\/tpk\/([\w-]+)$/, id => {
@@ -625,7 +637,7 @@ route(/^\/doc\/tpk\/([\w-]+)$/, id => {
       <div class="sh">Measurements · tolerance</div>${sizesFor(tp.type).map(t => szTable(t, true)).join('<div style="height:5px"></div>')}
       <div class="sh">Construction</div><div class="cnote" style="font-size:8px;color:#1c1c1e;margin:0">${sp.fr !== 'Not FR' ? 'FR thread only — no polyester thread anywhere. ' : ''}10–12 stitches per inch. Main seams double needle, bartack at pocket corners and fly. Tape sewn on both edges${sp.fr !== 'Not FR' ? ' with FR thread' : ''}. Labels: main, size, care, standard. 1 pc per poly bag, 10 per carton, size-wise.</div>
       <div class="pgno" style="margin-top:auto">2 / 2</div></div></div><div style="height:90px"></div>`,
-    float: docFloat('Tech pack · ' + tp.name),
+    float: docFloat('Tech pack · ' + tp.name), mount: el => prepPDF(el),
   };
 });
 route(/^\/doc\/(quote|report)\/([\w-]+)$/, (kind, id) => {
@@ -633,7 +645,8 @@ route(/^\/doc\/(quote|report)\/([\w-]+)$/, (kind, id) => {
   if (kind === 'quote') {
     const q = QUOTES.find(x => x.id === id) || QUOTES[0], b = B(q.b), it = q.items[0], p = PR(it[0]); back = ['Quotations', '/s/quotes'];
     title = 'QUOTATION'; meta = [['Quotation', q.id], ['Date', q.date + ' 2026'], ['To', b.name], ['Valid till', q.valid]]; head = ['Product', 'Qty', 'Rate', 'Amount'];
-    rows = [[`${p.name}<br><small style="color:#6e6e73">${p.spec}${q.tp ? ' · TDS ' + q.tp + ' attached' : ''}</small>`, it[1], inr(it[2]), inr(it[1] * it[2])], ['GST 5% extra · freight extra', '', '', '']]; tot = ['Total (before GST)', it[1], '', inr(it[1] * it[2])];
+    const g = it[3] ?? p.gst, sub = it[1] * it[2], gv = Math.round(sub * g / 100);
+    rows = [[`${p.name}<br><small style="color:#6e6e73">${p.spec}${q.tp ? ' · TDS ' + q.tp + ' attached' : ''}</small>`, it[1], inr(it[2]), inr(sub)], ['Sub-total', '', '', inr(sub)], [`GST ${g}%`, '', '', inr(gv)], ['Freight extra, at actuals', '', '', '']]; tot = ['Total with GST', it[1], '', inr(sub + gv)];
   } else {
     const R = {
       prices: ['PRICE LIST', ['Product', 'Specification', 'Price'], PRODUCTS.map(p => [p.name, p.spec, inr(p.price)])],
@@ -648,8 +661,297 @@ route(/^\/doc\/(quote|report)\/([\w-]+)$/, (kind, id) => {
     <h4>${title}</h4><div class="meta">${meta.map(([k, v]) => `<div><span>${k}</span>${v}</div>`).join('')}</div>
     <table><tr>${head.map((h, i) => `<th class="${i === head.length - 1 ? 'r' : ''}">${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map((c, i) => `<td class="${i === r.length - 1 ? 'r' : ''}">${c}</td>`).join('')}</tr>`).join('')}${tot ? `<tr class="tot">${tot.map((c, i) => `<td class="${i === tot.length - 1 ? 'r' : ''}">${c}</td>`).join('')}</tr>` : ''}</table>
     <div class="foot"><span>${FIRM.phone} · ${FIRM.mail} · ${FIRM.web}</span><span class="sign">Authorised sign</span></div></div><div style="height:90px"></div>`,
+    mount: el => prepPDF(el),
     float: kind === 'quote' && (QUOTES.find(x => x.id === id) || {}).st === 'Sent' ? `<div class="toolbar"><button data-act="waDoc">${ic('msg')}WhatsApp</button><button data-act="share" data-t="Quotation">${ic('share')}Share</button><button class="p" data-act="quoteWon" data-id="${id}">${ic('check')}Won</button></div>` : docFloat(title),
   };
+});
+
+/* ================= v3 (client notes 16 Dec): edit anything, documents, real PDFs, sheet import, products, buyer app ================= */
+IC.upload = '<path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>';
+const swatch = s => `<span class="swb" style="background:${s.col || '#D1D1D6'}">${stockSig(s) === 'r' ? '<i></i>' : ''}</span>`;
+const kb = n => n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
+const findRec = id => [BUYERS, ORDERS, TECHPACKS, REPORTS, PRODUCTS, STOCK, ENQS].map(l => l.find(x => x.id === id)).find(Boolean);
+const AREAS = { buyer: 'Buyers', enq: 'Enquiries', order: 'Orders', stock: 'Fabric & trims', product: 'Products', report: 'Test reports' };
+
+/* ---- files: pick, open, share ---- */
+function pickFile(accept, cb, cam) {
+  const i = document.createElement('input'); i.type = 'file'; i.accept = accept; if (cam) i.setAttribute('capture', 'environment'); i.style.display = 'none'; document.body.appendChild(i);
+  i.addEventListener('change', () => { const f = i.files[0]; i.remove(); if (f) cb(f); }); i.click();
+}
+const fileRec = f => ({ name: f.name, size: f.size, type: f.type, url: URL.createObjectURL(f), blob: f });
+function download(f) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
+function openFile(d) {
+  if (!d) return hud('No file attached', 'alert');
+  if (/^image\//.test(d.type)) return sheet(`<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>${esc(d.name)}</b><span></span></div><img src="${d.url}" alt="" style="width:100%;display:block;border-radius:12px;margin-bottom:20px">`);
+  window.open(d.url, '_blank');
+}
+function shareFile(d) {
+  if (!d) return hud('No file attached', 'alert');
+  if (navigator.canShare && navigator.canShare({ files: [d.blob] })) return navigator.share({ files: [d.blob], title: d.name }).catch(() => { });
+  download(d.blob); hud('File downloaded<br><small style="font-weight:400;color:var(--l2)">Attach it in WhatsApp</small>', 'msg');
+}
+const docsGroup = rec => group((rec.docs || []).map((d, i) => row({ icon: /^image/.test(d.type) ? 'image' : 'file', cls: 'c-gray', t: esc(d.name), s: kb(d.size), act: 'docOpen', data: `data-id="${rec.id}" data-i="${i}"` })).concat([`<div class="row center" data-act="docAdd" data-id="${rec.id}">${ic('clip')} Attach document</div>`]), 'Documents', (rec.docs || []).length ? '' : 'PO, drawings, lab reports, photos — PDF, Excel, Word or image.');
+const cfGroup = (area, rec) => (FIELDS[area] || []).length ? group(FIELDS[area].map(([l]) => row({ t: esc(l), v: esc((rec.cf || {})[l] || '—') }))) : '';
+
+/* ---- real PDFs: made from the page on screen, sent through the phone's share sheet (WhatsApp shows there with the PDF attached) ---- */
+const LIBS = {};
+const loadLib = src => LIBS[src] || (LIBS[src] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete LIBS[src]; no(new Error('load ' + src)); }; document.head.appendChild(s); }));
+const PDFS = {};
+const pdfName = p => { const [, , k, id] = p.split('/'), t = TP(id); return ((k === 'tds' ? `TDS - ${t ? t.name : id}` : k === 'tpk' ? `Tech pack - ${t ? t.name : id}` : k === 'quote' ? `Quotation ${id} - AAIRASAFE` : `AAIRASAFE ${id}`).replace(/[\/\\:*?"<>|]+/g, '-')) + '.pdf'; };
+async function makePDF(html, name) {
+  await loadLib('assets/lib/html2canvas.min.js'); await loadLib('assets/lib/jspdf.umd.min.js');
+  const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-5000px;top:0;width:420px;background:#fff;--brand:#1E2A78;--red:#E3141B'; box.innerHTML = html; document.body.appendChild(box);
+  try {
+    const pdf = new jspdf.jsPDF({ unit: 'mm', format: 'a4' }), W = 210, H = 297, papers = [...box.querySelectorAll('.paper')];
+    for (let i = 0; i < papers.length; i++) {
+      papers[i].style.margin = '0'; papers[i].style.boxShadow = 'none'; papers[i].style.borderRadius = '0';
+      const cv = await html2canvas(papers[i], { scale: 3, backgroundColor: '#ffffff', logging: false });
+      let w = W, h = cv.height * W / cv.width; if (h > H) { w = W * H / h; h = H; }
+      if (i) pdf.addPage();
+      pdf.addImage(cv.toDataURL('image/jpeg', .92), 'JPEG', (W - w) / 2, 0, w, h);
+    }
+    return new File([pdf.output('blob')], name, { type: 'application/pdf' });
+  } finally { box.remove(); }
+}
+function prepPDF(el, wait = 650) {
+  const p = curPath, html = [...el.querySelectorAll('.paper')].map(x => x.outerHTML).join(''), e = { file: null };
+  e.pr = new Promise(r => setTimeout(r, wait)).then(() => makePDF(html, pdfName(p))).then(f => (e.file = f));
+  e.pr.catch(() => { }); PDFS[p] = e; return e;
+}
+const docPhone = () => { const [, , k, id] = curPath.split('/'); const q = k === 'quote' && QUOTES.find(x => x.id === id), t = (k === 'tds' || k === 'tpk') && TP(id), b = q ? B(q.b) : t && t.b ? B(t.b) : null; return b ? '91' + b.phone.replace(/\D/g, '').slice(-10) : ''; };
+function doSend(how, f) {
+  if (how === 'save') { download(f); return hud(`PDF saved<br><small style="font-weight:400;color:var(--l2)">${esc(f.name)}</small>`, 'pdf'); }
+  if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: f.name }).catch(() => { });
+  /* computer: no share sheet → save the PDF and open the buyer's WhatsApp chat */
+  download(f);
+  if (how === 'wa') { window.open(`https://wa.me/${docPhone()}?text=${encodeURIComponent(f.name.replace(/\.pdf$/, '') + ' — AAIRASAFE')}`, '_blank'); hud('PDF saved<br><small style="font-weight:400;color:var(--l2)">Attach it in the WhatsApp chat</small>', 'msg'); }
+  else hud('PDF saved', 'pdf');
+}
+async function sendPDF(how) {
+  if (!curPath || !curPath.startsWith('/doc/')) return hud('Open the document first', 'alert');
+  const e = PDFS[curPath] || prepPDF(curEl, 0);
+  if (e.file) return doSend(how, e.file);
+  hud('Making PDF…', 'pdf');
+  try { await e.pr; } catch (_) { return hud('Could not make the PDF', 'alert'); }
+  sheet(`<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>PDF ready</b><span></span></div>${group([row({ icon: 'pdf', cls: 'c-red', t: esc(e.file.name), s: kb(e.file.size) })])}<div class="btns" style="padding-bottom:24px"><button class="btn p" data-act="pdfGo" data-h="${how}">${ic(how === 'save' ? 'pdf' : 'msg')}${how === 'save' ? 'Save PDF' : how === 'wa' ? 'Send on WhatsApp' : 'Share PDF'}</button></div>`);
+}
+
+/* ---- edit anything (like EHN One): one form per record, with custom fields ---- */
+const PICK = { kind: ['Direct buyer', 'Dealer'], unit: ['nos', 'sets', 'pcs'], src: ['WhatsApp', 'Email', 'Visit', 'Tender', 'Call', 'App', 'Sheet'], cat: ['Fabric', 'Trims'], fr: ['Inherent', 'Treated', 'Not FR'], sunit: ['m', 'pcs', 'cones', 'kg'], st: ['New', 'Quoted', 'Won', 'Lost'] };
+const FORMS = {
+  buyer: { title: 'Buyer', req: 'name', list: () => BUYERS, newId: () => 'b' + (BUYERS.length + 1), back: r => '/s/buyer/' + r.id, del: '/s/buyers', blank: () => ({ name: '', kind: 'Direct buyer', who: '', phone: '', city: '', ind: '', gstin: '', bal: 0, avg: 0 }),
+    f: [['name', 'Company'], ['kind', 'Type', 'pick', PICK.kind], ['who', 'Contact person'], ['phone', 'Phone', 'tel'], ['city', 'City'], ['ind', 'Industry'], ['gstin', 'GSTIN']] },
+  enq: { title: 'Enquiry', req: 't', list: () => ENQS, back: r => '/s/enq/' + r.id, del: '/s/enq',
+    f: [['b', 'Buyer', 'pick', () => BUYERS.map(b => [b.id, b.name])], ['t', 'What they want', 'area'], ['qty', 'Quantity', 'num'], ['unit', 'Unit', 'pick', PICK.unit], ['need', 'Need by'], ['src', 'Came by', 'pick', PICK.src], ['st', 'Stage', 'pick', PICK.st]] },
+  order: { title: 'Order', list: () => ORDERS, back: r => '/p/order/' + r.id, del: '/p',
+    f: [['qty', 'Ordered', 'num'], ['done', 'Done at this stage', 'num'], ['col', 'Colour'], ['po', 'Buyer PO'], ['due', 'Due date'], ['lr', 'LR / transport']] },
+  stock: { title: 'Fabric / trim', req: 'name', list: () => STOCK, newId: r => (r.cat === 'Trims' ? 't-' : 'f-') + Date.now().toString(36), back: r => '/p/stock/' + r.id, del: '/p/stock', blank: () => ({ cat: Q.get('cat') || 'Fabric', name: '', colName: 'Navy', col: COLS.navy, comp: '', gsm: '', width: '', fr: 'Treated', supplier: '', unit: Q.get('cat') === 'Trims' ? 'pcs' : 'm', rate: '', min: '', qty: '' }),
+    f: [['cat', 'Type', 'pick', PICK.cat], ['name', 'Name'], ['col', 'Colour', 'colour'], ['comp', 'Composition', 'text', 'Fabric'], ['gsm', 'GSM', 'num', 'Fabric'], ['width', 'Width (inch)', 'num', 'Fabric'], ['fr', 'FR type', 'pick', PICK.fr, 'Fabric'], ['supplier', 'Supplier'], ['unit', 'Unit', 'pick', PICK.sunit], ['rate', 'Rate ₹ / unit', 'num'], ['min', 'Minimum', 'num'], ['qty', 'In stock', 'num']] },
+  product: { title: 'Product', req: 'name', list: () => PRODUCTS, newId: () => 'AS-NEW-' + String(PRODUCTS.length - 13).padStart(2, '0'), back: r => '/s/product/' + r.id, del: '/s/prices', blank: () => ({ name: '', grp: 'tfr', spec: '', type: 'coverall', price: '', gst: 5, col: [COLS.navy, COLS.navy], colName: 'Navy', stds: [], show: true }),
+    f: [['photo', 'Photo', 'photo'], ['name', 'Name'], ['grp', 'Group', 'pick', () => GROUPS.map(g => [g.id, g.name])], ['type', 'Garment', 'pick', TYPES], ['spec', 'Specification'], ['price', 'Price ₹', 'num'], ['gst', 'GST %', 'gst'], ['col', 'Colour', 'colour'], ['stds', 'Standards', 'stds'], ['show', 'Show to buyers', 'bool']] },
+  report: { title: 'Test report', req: 'no', list: () => REPORTS, newId: () => 'r' + Date.now().toString(36), back: () => '/c', del: '/c', blank: () => ({ std: Q.get('s') || 'EN ISO 11612', lvl: Q.get('l') || '', fab: Q.get('f') || 'f-ifr', lab: '', no: '', valid: '', file: null }),
+    f: [['file', 'Report file', 'file'], ['std', 'Standard', 'pick', () => Object.keys(STDS)], ['lvl', 'Level / class'], ['fab', 'Fabric', 'pick', () => STOCK.filter(x => x.cat === 'Fabric').map(x => [x.id, x.name])], ['lab', 'Lab'], ['no', 'Report no.'], ['valid', 'Valid till']] },
+};
+const opts = o => (typeof o === 'function' ? o() : o).map(x => Array.isArray(x) ? x : [x, x]);
+const fdShow = fl => !fl[4] || S.fd.cat === fl[4];
+function fieldHTML([k, l, t = 'text', o]) {
+  const v = S.fd[k] ?? '';
+  if (t === 'pick') { const cur = opts(o).find(x => x[0] === v); return `<div class="row" data-act="fPick" data-k="${k}"><span class="lbl">${l}</span><div class="v" style="flex:1;color:var(--l2)">${esc(cur ? cur[1] : '—')}</div>${ic('chevR', 'chev')}</div>`; }
+  if (t === 'area') return `<div class="row col"><span class="lbl" style="font-size:13px;color:var(--l2)">${l}</span><textarea data-fk="${k}" rows="3">${esc(v)}</textarea></div>`;
+  if (t === 'bool') return `<div class="row"><div class="t">${l}</div><span class="sw ${v ? 'on' : ''}" data-act="fBool" data-k="${k}"></span></div>`;
+  return `<div class="row"><span class="lbl">${l}</span><input data-fk="${k}" value="${esc(v)}" ${t === 'num' || t === 'gst' ? 'inputmode="decimal"' : t === 'tel' ? 'inputmode="tel"' : ''} placeholder="${t === 'num' ? '0' : ''}"></div>`;
+}
+route(/^\/edit\/(\w+)\/([\w-]+)$/, (k, id) => {
+  const F = FORMS[k], isNew = id === 'new', rec = isNew ? null : F.list().find(x => x.id === id);
+  if (FRESH || S.fdKey !== k + id) { const src = rec || F.blank(); S.fd = JSON.parse(JSON.stringify({ ...src, file: null, docs: null })); S.fd.file = src.file || null; S.fd.cf = { ...(src.cf || {}) }; S.fdKey = k + id; } S.fdKind = k;
+  const fd = S.fd, main = F.f.filter(fl => !['photo', 'file', 'colour', 'gst', 'stds'].includes(fl[2]) && fdShow(fl));
+  const has = t => F.f.some(fl => fl[2] === t);
+  const photoTop = has('photo') ? `<div class="pslot" data-act="fPhoto" style="height:170px">${fd.photo ? `<img src="${fd.photo}" alt="">` : `<span style="display:flex;flex-direction:column;align-items:center;gap:6px">${ic('camera')}Add product photo<small style="color:var(--l2);font-weight:400">Without one, the app shows a drawing</small></span>`}</div>` : '';
+  const fileTop = has('file') ? (fd.file ? group([row({ icon: /^image/.test(fd.file.type) ? 'image' : 'pdf', cls: 'c-red', t: esc(fd.file.name), s: kb(fd.file.size) + ' · tap to replace', act: 'fFile' })], 'Report file') : `<div class="sec-h">Report file</div><div class="pslot" data-act="fFile">${ic('upload')}Upload report — PDF or photo</div>`) : '';
+  const colour = has('colour') ? `<div class="sec-h">Colour</div><div class="chips" style="flex-wrap:wrap">${Object.keys(COLS).filter(n => n !== 'blue').map(n => { const on = (Array.isArray(fd.col) ? fd.col[0] : fd.col) === COLS[n]; return `<button class="chip ${on ? 'on' : ''}" data-act="fCol" data-c="${n}"><span class="sw2" style="background:${COLS[n]};vertical-align:-3px;margin-right:6px"></span>${n.replace(/^\w/, c => c.toUpperCase())}</button>`; }).join('')}</div>${group([`<div class="row"><span class="lbl">Colour name</span><input data-fk="colName" value="${esc(fd.colName || '')}" placeholder="e.g. Navy / Orange"></div>`])}` : '';
+  const gst = has('gst') ? group([`<div class="row"><span class="lbl">GST %</span><input data-fk="gst" inputmode="decimal" value="${esc(fd.gst)}"></div>`], 'GST', 'Used on every quotation for this product. Can be changed in a quotation too.') + `<div class="chips" style="padding-top:8px">${[0, 5, 12, 18, 28].map(g => `<button class="chip ${+fd.gst === g ? 'on' : ''}" data-act="fSet" data-k="gst" data-v="${g}">${g}%</button>`).join('')}</div>` : '';
+  const stds = has('stds') ? group((fd.stds || []).map(([s, l]) => row({ t: s, s: esc(l), v: `<a data-act="fStdDel" data-s="${s}" style="color:var(--r);font-size:15px">Remove</a>` })).concat([`<div class="row center" data-act="fStdAdd">${ic('plusc')} Add standard</div>`]), 'Standards', 'Shown on the product page as “made to”. Test reports are separate.') : '';
+  const cf = (FIELDS[k] || []).map(([l, t]) => `<div class="row"><span class="lbl">${esc(l)}</span><input data-cf="${esc(l)}" value="${esc(fd.cf[l] || '')}" ${t === 'number' ? 'inputmode="decimal"' : ''} placeholder="${t === 'date' ? 'e.g. 20 Jan' : t === 'yes/no' ? 'Yes / No' : ''}"></div>`);
+  return {
+    title: (isNew ? 'New ' : 'Edit ') + F.title.toLowerCase(), back: ['Cancel', isNew ? F.del : F.back(rec)], large: false, noTabs: true, right: nbt('Save', 'data-act="fSave"'),
+    note: ['Edit', 'Every record can be changed, the same way as in EHN One: tap Save when done. “More details” holds the custom fields you add in Me → Custom fields.'],
+    body: `${photoTop}${fileTop}${group(main.map(fieldHTML), has('photo') || has('file') ? 'Details' : '')}${colour}${gst}${stds}
+    ${group(cf.concat([`<div class="row center" data-act="addField" data-area="${k}">${ic('plusc')} Add a field</div>`]), 'More details')}
+    ${isNew ? '' : `<div style="height:22px"></div>${group([`<div class="row red" data-act="fDel">Delete ${F.title.toLowerCase()}</div>`])}`}<div style="height:30px"></div>`,
+  };
+});
+route(/^\/me\/fields$/, () => ({
+  title: 'Custom fields', back: ['Me', '/me'], tab: 'me',
+  note: ['Custom fields', 'Like EHN One: add your own fields to buyers, enquiries, orders, fabric & trims, products and test reports. They show in the edit form under “More details” and on the record.'],
+  body: Object.keys(AREAS).map(a => group(FIELDS[a].map(([f, t], i) => row({ t: esc(f), v: t, act: 'fieldDel', data: `data-area="${a}" data-i="${i}"` })).concat([`<div class="row center" data-act="addField" data-area="${a}">${ic('plusc')} Add field</div>`]), AREAS[a])).join(''),
+}));
+
+/* ---- fabric & trim detail ---- */
+route(/^\/p\/stock\/([\w-]+)$/, id => {
+  const s = SKS(id) || STOCK[0], sig = stockSig(s), d = [['Type', s.cat], ['Colour', s.colName], ['Composition', s.comp], ['GSM', s.gsm], ['Width', s.width ? s.width + '"' : ''], ['FR type', s.fr], ['Supplier', s.supplier], ['Unit', s.unit]].filter(x => x[1]);
+  return {
+    title: s.name, back: ['Fabric & trims', '/p/stock'], tab: 'home', large: false, right: nbt('Edit', `data-go="/edit/stock/${s.id}"`),
+    note: ['Fabric / trim', 'Everything about one fabric or trim: colour, composition, GSM, width, FR type, supplier, rate and stock. Tap Edit to change anything.'],
+    body: `<div class="card" style="display:flex;gap:14px;align-items:center"><span class="swb lg" style="background:${s.col || '#D1D1D6'}"></span><div><b style="font-size:18px;display:block">${esc(s.name)}</b><span style="color:var(--l2);font-size:15px">${esc(s.colName || '')}${s.supplier ? ' · ' + esc(s.supplier) : ''}</span></div></div>
+    <div class="kv" style="margin-top:12px"><div><b style="color:${sig === 'r' ? 'var(--r)' : 'inherit'}">${num(s.qty)}</b><span>In stock · ${s.unit}</span></div><div><b>${num(s.min)}</b><span>Minimum</span></div><div><b>₹${num(s.rate)}</b><span>Rate / ${s.unit}</span></div></div>
+    ${group(d.map(([a, b]) => row({ t: a, v: esc(String(b)) })), 'Details')}${cfGroup('stock', s)}
+    <div class="btns two"><button class="btn s" data-act="stockIn" data-id="${s.id}">${ic('plus')}Stock in</button><button class="btn s" data-act="orderSup" data-id="${s.id}">${ic('msg')}Order</button></div>
+    ${docsGroup(s)}`,
+  };
+});
+
+/* ---- product (owner) ---- */
+const prodBig = p => prodImg(p) ? `<img src="${prodImg(p)}" alt="" style="width:100%;height:230px;object-fit:contain;display:block">` : `<div style="height:230px;display:grid;place-items:center">${prodSketch(p, 'big')}</div>`;
+route(/^\/s\/product\/([\w-]+)$/, id => {
+  const p = PR(id) || PRODUCTS[0], n = ENQS.filter(e => e.prod === p.id).length;
+  return {
+    title: p.name, back: ['Products', '/s/prices'], tab: 'home', large: false, right: nbt('Edit', `data-go="/edit/product/${p.id}"`),
+    note: ['Product', 'One product: photo, price, GST %, colour, standards. “Show to buyers” puts it in the buyer app. Make its TDS with AI or a quotation from here.'],
+    body: `<div class="card" style="padding:10px">${prodBig(p)}</div>
+    <div class="edh"><h2>${esc(p.name)}</h2><div>${esc(p.spec)} · ${GR(p.grp).name}</div></div>
+    ${group([row({ t: 'Price', v: inr(p.price) }), row({ t: 'GST', v: p.gst + '%' }), row({ t: 'Colour', v: esc(p.colName || '—') }), row({ t: 'Garment', v: typeName(p.type) }), row({ t: 'Code', v: p.id })])}
+    ${group([`<div class="row"><div class="t">Show to buyers<small>Dealers and direct buyers see it in the app</small></div><span class="sw ${p.show !== false ? 'on' : ''}" data-act="prodShow" data-id="${p.id}"></span></div>`, row({ t: 'See it as a buyer', go: '/shop/p/' + p.id }), n ? row({ t: 'Enquiries from the app', v: n, go: '/s/enq' }) : ''].filter(Boolean))}
+    ${(p.stds || []).length ? group(p.stds.map(([s, l]) => row({ t: s, v: `<small>${esc(l)}</small>` })), 'Made to') : ''}${cfGroup('product', p)}
+    <div class="btns two"><button class="btn p" data-go="/tp/new?prod=${p.id}">${ic('spark')}TDS with AI</button><button class="btn s" data-go="/s/quote/new?prod=${p.id}">${ic('rupee')}Quotation</button></div>`,
+  };
+});
+
+/* ---- buyer app: products + enquiry, no sign-in ---- */
+const shopList = () => PRODUCTS.filter(p => p.show !== false && (S.shopG === 'all' || p.grp === S.shopG) && (!S.shopQ || (p.name + ' ' + p.spec).toLowerCase().includes(S.shopQ.toLowerCase())));
+route(/^\/shop$/, () => {
+  S.shopG = S.shopG || 'all';
+  return {
+    title: 'Our products', noTabs: true, cls: 'shop', right: nbt('Sign in', 'data-go="/login"'),
+    note: ['Buyer app · products', 'What dealers and direct buyers see before signing in: only products marked “Show to buyers”, no prices. They pick a product and send an enquiry — it lands in Hussain’s Enquiries (LMS) at once.'],
+    body: `<div class="shophead"><img src="assets/logo-h.png" alt="AAIRASAFE"><p>Flame-resistant, arc-flash and welding protective garments, made in Lucknow.</p></div>
+    <label class="search">${ic('search')}<input id="shop-q" data-sq="1" placeholder="Search coverall, arc flash, E3…" value="${esc(S.shopQ || '')}" autocomplete="off"></label>
+    ${chips('shopG', [['all', 'All'], ...GROUPS.map(g => [g.id, g.name.split(' (')[0]])])}
+    <div class="pgrid">${shopList().map(p => `<div class="pcard" data-go="/shop/p/${p.id}"><div class="pim">${prodImg(p) ? `<img src="${prodImg(p)}" alt="">` : prodSketch(p, 'mid')}</div><b>${esc(p.name)}</b><span>${esc(p.spec)}</span></div>`).join('') || '<div class="empty" style="grid-column:1/3">No product found</div>'}</div>
+    ${group([row({ icon: 'msg', cls: 'c-green', t: 'Need something else?', s: 'Tell us what you need', go: '/shop/ask/any' })])}
+    <div class="sec-f" style="text-align:center;padding:14px 30px 40px">${FIRM.phone} · ${FIRM.mail}</div>`,
+  };
+});
+route(/^\/shop\/p\/([\w-]+)$/, id => {
+  const p = PR(id) || PRODUCTS[0];
+  return {
+    title: p.name, back: ['Products', '/shop'], noTabs: true, large: false,
+    note: ['Buyer app · product', 'Photo, what it is, colour, standards it is made to, sizes. One button: Send enquiry. No prices — AAIRASAFE quotes after the enquiry.'],
+    body: `<div class="card" style="padding:10px">${prodBig(p)}</div>
+    <div class="edh"><h2>${esc(p.name)}</h2><div>${esc(p.spec)}</div></div>
+    ${group([row({ t: 'Garment', v: typeName(p.type) }), row({ t: 'Colour', v: esc(p.colName || 'On request') }), row({ t: 'Sizes', v: 'S to 3XL · custom on order' }), row({ t: 'Minimum order', v: '25 pcs' })])}
+    ${(p.stds || []).length ? group(p.stds.map(([s, l]) => row({ t: s, s: STDS[s] ? STDS[s][1].split(' (')[0] : '', v: `<small>${esc(l)}</small>` })), 'Made to', 'Test reports are shared with the quotation.') : ''}
+    <div style="height:110px"></div>`,
+    float: `<div class="shopbar"><button class="btn w" data-act="shopWa">${ic('msg')}WhatsApp</button><button class="btn p" data-go="/shop/ask/${p.id}">${ic('mail')}Send enquiry</button></div>`,
+  };
+});
+route(/^\/shop\/ask\/([\w-]+)$/, id => {
+  const p = PR(id); if (FRESH) S.shopKind = S.shopKind || 'Direct buyer';
+  return {
+    title: 'Send enquiry', back: ['Back', p ? '/shop/p/' + id : '/shop'], noTabs: true, large: false,
+    note: ['Buyer app · enquiry', 'Short form, no account. Dealer or direct buyer, company, name, phone, city, quantity. Sending makes a New enquiry (source: App) and an alert for Hussain.'],
+    body: `${p ? `<div class="card" style="display:flex;gap:12px;align-items:center">${thumb(p.id)}<div><b>${esc(p.name)}</b><div style="color:var(--l2);font-size:14px">${esc(p.spec)}</div></div></div>` : ''}
+    <div class="sec-h">I am a</div>${seg('shopKind', [['Direct buyer', 'Direct buyer'], ['Dealer', 'Dealer']])}
+    ${group([`<div class="row"><span class="lbl">Company</span><input id="sa-co" placeholder="Company name"></div>`, `<div class="row"><span class="lbl">Your name</span><input id="sa-who"></div>`, `<div class="row"><span class="lbl">Phone</span><input id="sa-ph" inputmode="tel" placeholder="10-digit mobile"></div>`, `<div class="row"><span class="lbl">City</span><input id="sa-city"></div>`])}
+    ${group([`<div class="row"><span class="lbl">Quantity</span><input id="sa-qty" inputmode="numeric" placeholder="e.g. 100"></div>`, `<div class="row col"><textarea id="sa-msg" placeholder="${p ? 'Colour, logo, sizes, need by…' : 'What do you need? Garment, quantity, colour, standard…'}"></textarea></div>`], 'What you need')}
+    <div class="btns"><button class="btn p" data-act="shopSend" data-p="${p ? p.id : ''}">Send enquiry</button></div><div class="sec-f" style="text-align:center">AAIRASAFE will call you within one working day.</div><div style="height:30px"></div>`,
+  };
+});
+route(/^\/shop\/sent$/, () => {
+  const e = EQ(Q.get('e')) || ENQS[0], b = B(e.b);
+  return {
+    title: 'Sent', noTabs: true, noNav: true,
+    note: ['Buyer app · sent', 'The buyer sees this. In Hussain’s app the enquiry is already under Enquiries → New, with an alert.'],
+    body: `<div class="sent"><span>${ic('check')}</span><h2>Enquiry sent</h2><p>Thank you${b.who ? ', ' + esc(b.who.split(',')[0]) : ''}. AAIRASAFE will call you on ${esc(b.phone)} within one working day.</p>
+    <div class="btns" style="width:100%"><button class="btn p" data-go="/shop">See more products</button><button class="btn w" data-go="/s/enq/${e.id}">Mockup: see it in Hussain’s app</button></div></div>`,
+  };
+});
+
+/* ---- import leads from a sheet (LMS) ---- */
+const SAMPLE_SHEET = [['Company', 'Contact Person', 'Mobile', 'City', 'Requirement', 'Qty', 'Lead Source'], ['Vindhya Cement Works', 'R. Tiwari', '94251 30087', 'Satna', 'FR coverall 350 GSM, orange', 150, 'IndiaMART'], ['Ganga Power Projects', 'M. Singh', '98390 77215', 'Varanasi', 'Arc flash shirt & trouser 8 cal', 80, 'Trade fair'], ['Sunrise Pharma Labs', 'D. Patel', '97250 18843', 'Ahmedabad', 'IFR coverall, navy, anti-static', 60, 'Website'], ['Mehta Safety Traders (dealer)', 'N. Mehta', '98110 54420', 'Delhi', 'E3 jacket & trouser, dealer price list', 200, 'Referral']];
+const COLMAP = [['phone', /phone|mobile|whats|cell|contact no|number/i], ['email', /e-?mail/i], ['qty', /qty|quantity|pcs|nos\b|units/i], ['who', /contact|person|owner|name of/i], ['city', /city|location|place|district|state|town/i], ['t', /product|requirement|need|item|enquiry|inquiry|message|remark|detail|description/i], ['src', /source|lead from|channel|via/i], ['name', /company|firm|organi[sz]ation|business|party|customer|client|name/i]];
+function showImport(rows, fname) {
+  rows = rows.filter(r => r.some(c => String(c).trim()));
+  if (rows.length < 2) return hud('No rows found in the sheet', 'alert');
+  const head = rows[0].map(String), map = {};
+  head.forEach((h, i) => { const m = COLMAP.find(([k, re]) => re.test(h) && !(k in map)); if (m) map[m[0]] = i; });
+  if (!('name' in map) && !('who' in map)) return hud('Could not find a company or name column', 'alert');
+  const leads = rows.slice(1).map(r => { const g = k => k in map ? String(r[map[k]] ?? '').trim() : ''; const name = g('name') || g('who'); return { name, who: g('who'), phone: g('phone'), city: g('city'), t: g('t') || 'Enquiry from sheet', qty: parseInt(g('qty')) || 0, src: g('src'), dealer: /dealer|trader|distributor/i.test(name + ' ' + g('src')) }; }).filter(l => l.name);
+  S.imp = leads;
+  const L = { name: 'Company', who: 'Contact', phone: 'Phone', city: 'City', t: 'Requirement', qty: 'Quantity', src: 'Source', email: 'Email' };
+  sheet(`<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>Import leads</b><a data-act="impOk" style="background:var(--tint);color:#fff">${ic('check')}</a></div>
+  ${group([row({ icon: 'table', cls: 'c-green', t: esc(fname), s: `${leads.length} lead${leads.length > 1 ? 's' : ''} found` })])}
+  ${group(Object.entries(map).map(([k, i]) => row({ t: L[k], v: `<small>from “${esc(head[i])}”</small>` })), 'Columns matched')}
+  ${group(leads.slice(0, 4).map(l => row({ t: esc(l.name), s: `${esc(l.phone || '—')} · ${esc(l.city || '—')} · ${esc(l.t)}${l.qty ? ' · ' + l.qty : ''}` })), 'Preview', leads.length > 4 ? `and ${leads.length - 4} more` : '')}
+  <div class="btns" style="padding-bottom:26px"><button class="btn p" data-act="impOk">Add ${leads.length} as new enquiries</button></div>`);
+}
+async function readSheet(f) {
+  hud('Reading sheet…', 'table');
+  try { await loadLib('assets/lib/xlsx.mini.min.js'); const wb = XLSX.read(await f.arrayBuffer()); showImport(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' }), f.name); }
+  catch (_) { hud('Could not read this file', 'alert'); }
+}
+
+Object.assign(ACT, {
+  pdfGo: a => { closeOv(); const e = PDFS[curPath]; e && e.file && doSend(a.dataset.h, e.file); },
+  docAdd: a => { const r = findRec(a.dataset.id); pickFile('application/pdf,image/*,.doc,.docx,.xls,.xlsx,.csv', f => { r.docs = [...(r.docs || []), fileRec(f)]; refresh(); hud('Attached', 'clip'); }); },
+  docOpen: a => { const r = findRec(a.dataset.id), i = +a.dataset.i, d = r.docs[i]; actionSheet(esc(d.name), [['Open', () => openFile(d), '', 'file'], ['Send on WhatsApp', () => shareFile(d), '', 'msg'], ['Remove', () => { r.docs.splice(i, 1); refresh(); }, 'red', 'del']]); },
+  repOpen: a => { const r = REPORTS.find(x => x.id === a.dataset.id); actionSheet(`${r.std} · ${r.no}`, [...(r.file ? [['Open report', () => openFile(r.file), '', 'file'], ['Send on WhatsApp', () => shareFile(r.file), '', 'msg']] : [['Upload report file', () => pickFile('application/pdf,image/*', f => { r.file = fileRec(f); refresh(); hud('Report attached', 'clip'); }), '', 'upload']]), ['Edit', () => nav('/edit/report/' + r.id), '', 'edit']]); },
+  stockNew: () => nav('/edit/stock/new?cat=' + S.stCat),
+  enqAdd: () => actionSheet('Add enquiry', [['New enquiry', () => nav('/s/enq/new'), '', 'mail'], ['Import leads from a sheet', () => ACT.importSheet(), '', 'table']]),
+  importSheet: () => actionSheet('Import leads', [['Choose Excel or CSV file', () => pickFile('.xlsx,.xls,.csv', readSheet), '', 'table'], ['Try with a sample sheet', () => showImport(SAMPLE_SHEET, 'Sample leads.xlsx'), '', 'file']]),
+  impOk: () => {
+    let n = 0;
+    (S.imp || []).forEach(l => {
+      let b = BUYERS.find(x => x.name.toLowerCase() === l.name.toLowerCase());
+      if (!b) { b = { id: 'b' + (BUYERS.length + 1), name: l.name, kind: l.dealer ? 'Dealer' : 'Direct buyer', who: l.who, phone: l.phone, city: l.city, ind: '—', bal: 0, avg: 0 }; BUYERS.push(b); }
+      ENQS.unshift({ id: 'EQ-' + (119 + ENQS.length - 5), b: b.id, t: l.t + (l.src ? ` (via ${l.src})` : ''), qty: l.qty || 0, unit: 'nos', need: '—', st: 'New', date: TODAY, src: 'Sheet' }); n++;
+    });
+    closeOv(); S.enqTab = 'New'; refresh(); banner(`${n} leads imported`, 'Added under Enquiries → New. Buyers made where new.');
+  },
+  /* edit form */
+  fPick: a => { const k = a.dataset.k, fl = FORMS[S.fdKind].f.find(x => x[0] === k); const o = opts(fl[3]); actionSheet(fl[1], o.map(([v, l]) => [esc(l) + (S.fd[k] === v ? ' ✓' : ''), () => { S.fd[k] = v; refresh(); }])); },
+  fSet: a => { S.fd[a.dataset.k] = isNaN(a.dataset.v) ? a.dataset.v : +a.dataset.v; refresh(); },
+  fBool: a => { S.fd[a.dataset.k] = !S.fd[a.dataset.k]; refresh(); },
+  fCol: a => { const h = COLS[a.dataset.c], nm = a.dataset.c.replace(/^\w/, c => c.toUpperCase()); if (Array.isArray(S.fd.col)) S.fd.col = [h, h]; else S.fd.col = h; S.fd.colName = nm; refresh(); },
+  fPhoto: () => photoSheet('Product photo', src => { if (src) { S.fd.photo = src; refresh(); } }),
+  fFile: () => actionSheet('Test report', [['Choose PDF or file', () => pickFile('application/pdf,image/*', f => { S.fd.file = fileRec(f); refresh(); }), '', 'file'], ['Take photo of the report', () => pickFile('image/*', f => { S.fd.file = fileRec(f); refresh(); }, true), '', 'camera']]),
+  fStdAdd: () => actionSheet('Add standard', Object.keys(STDS).filter(s => !(S.fd.stds || []).some(x => x[0] === s)).map(s => [`${s} · ${STDS[s][0]}`, () => { S.fd.stds = [...(S.fd.stds || []), [s, '—']]; refresh(); }])),
+  fStdDel: a => { S.fd.stds = S.fd.stds.filter(x => x[0] !== a.dataset.s); refresh(); },
+  fSave: () => {
+    const [k, id] = curPath.split('/').slice(2), F = FORMS[k], fd = S.fd;
+    F.f.filter(fl => fl[2] === 'num' || fl[2] === 'gst').forEach(([key]) => { if (fd[key] !== '' && fd[key] != null) fd[key] = parseFloat(String(fd[key]).replace(/[^\d.]/g, '')) || 0; });
+    const need = F.req && F.f.find(fl => fl[0] === F.req);
+    if (need && !String(fd[need[0]] || '').trim()) return hud(`Enter ${need[1].toLowerCase()}`, 'alert');
+    let rec;
+    if (id === 'new') { rec = { ...fd, id: F.newId(fd) }; delete rec.docs; F.list().unshift(rec); }
+    else { rec = F.list().find(x => x.id === id); const docs = rec.docs; Object.assign(rec, fd); rec.docs = docs; }
+    S.fdKey = null; navR(F.back(rec)); hud('Saved');
+  },
+  fDel: () => { const [k, id] = curPath.split('/').slice(2), F = FORMS[k]; actionSheet(`Delete this ${F.title.toLowerCase()}?`, [['Delete', () => { const l = F.list(), i = l.findIndex(x => x.id === id); if (i >= 0) l.splice(i, 1); S.fdKey = null; CLEAR = true; nav(F.del); hud('Deleted', 'del'); }, 'red', 'del']]); },
+  addField: a => { S.afArea = a.dataset.area; S.afType = 'text'; sheet(afSheet()); setTimeout(() => $('#af-n') && $('#af-n').focus(), 420); },
+  afType: a => { S.afType = a.dataset.v; const v = $('#af-n').value; setSheet(afSheet()); $('#af-n').value = v; },
+  afOk: () => { const n = $('#af-n').value.trim(); if (!n) return hud('Enter a field name', 'alert'); FIELDS[S.afArea].push([n, S.afType]); closeOv(); refresh(); hud('Field added'); },
+  fieldDel: a => { const l = FIELDS[a.dataset.area], i = +a.dataset.i; actionSheet(esc(l[i][0]), [['Remove field', () => { l.splice(i, 1); refresh(); }, 'red', 'del']]); },
+  prodShow: a => { const p = PR(a.dataset.id); p.show = p.show === false; refresh(); hud(p.show ? 'Shown to buyers' : 'Hidden from buyers'); },
+  /* buyer app */
+  shopWa: () => window.open(`https://wa.me/${FIRM.phone.replace(/\D/g, '')}?text=${encodeURIComponent('Hello AAIRASAFE, I want to know about ' + (PR(curPath.split('/').pop()) || {}).name)}`, '_blank'),
+  shopSend: a => {
+    const v = id => ($('#' + id).value || '').trim(), co = v('sa-co'), ph = v('sa-ph').replace(/[^\d ]/g, '');
+    if (!co) return hud('Enter company name', 'alert'); if (ph.replace(/\D/g, '').length < 10) return hud('Enter a 10-digit phone', 'alert');
+    const p = PR(a.dataset.p); let b = BUYERS.find(x => x.name.toLowerCase() === co.toLowerCase());
+    if (!b) { b = { id: 'b' + (BUYERS.length + 1), name: co, kind: S.shopKind, who: v('sa-who'), phone: ph, city: v('sa-city'), ind: '—', bal: 0, avg: 0 }; BUYERS.push(b); }
+    const id = 'EQ-' + (119 + ENQS.length - 5), msg = v('sa-msg'), qty = parseInt(v('sa-qty')) || 0;
+    ENQS.unshift({ id, b: b.id, t: (p ? p.name : 'General enquiry') + (msg ? ' — ' + msg : ''), qty, unit: p && p.type !== 'coverall' ? 'sets' : 'nos', need: '—', st: 'New', date: TODAY, src: 'App', prod: p ? p.id : null });
+    ALERTS.unshift({ day: 'Today', icon: 'mail', c: 'b', t: `New enquiry from app · ${co}`, s: `${S.shopKind} · ${p ? p.name : 'General'}${qty ? ' × ' + qty : ''}`, time: 'now', go: '/s/enq/' + id });
+    updateBadges(); navR('/shop/sent?e=' + id);
+  },
+});
+function afSheet() { return `<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>New field · ${AREAS[S.afArea]}</b><a data-act="afOk" style="background:var(--tint);color:#fff">${ic('check')}</a></div>${group([`<div class="row"><input id="af-n" style="text-align:left" placeholder="Field name, e.g. Shade no."></div>`])}<div class="sec-h">Type</div><div class="chips">${['text', 'number', 'date', 'yes/no'].map(t => `<button class="chip ${S.afType === t ? 'on' : ''}" data-act="afType" data-v="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div><div style="height:22px"></div>`; }
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.fk && S.fd) S.fd[t.dataset.fk] = t.value;
+  if (t.dataset.cf && S.fd) S.fd.cf[t.dataset.cf] = t.value;
+  if (t.dataset.firm) FIRM[t.dataset.firm] = t.value;
+  if (t.dataset.sq) { S.shopQ = t.value; refresh(); }
 });
 
 /* ================= chrome: tab bar, index, notes ================= */
@@ -663,11 +965,12 @@ $('#tabbar').innerHTML = [['home', 'home', 'Home', '/'], ['studio', 'spark', 'St
 updateBadges();
 const INDEX = [
   ['Start', [['Sign in', '/login'], ['Home', '/']]],
+  ['Buyer app (no sign-in)', [['Our products', '/shop'], ['Product', '/shop/p/AS-AF-C08'], ['Send enquiry', '/shop/ask/AS-AF-C08']]],
   ['Tech Pack Studio (AI)', [['Studio', '/tp'], ['New · from words', '/tp/new?from=text'], ['New · from photo', '/tp/new?from=photo'], ['New · from enquiry', '/tp/new?enq=EQ-118'], ['Editor (draft)', '/tp/TP-0022'], ['Editor (sent)', '/tp/TP-0021'], ['TDS for buyer', '/doc/tds/TP-0021'], ['Tech pack for factory', '/doc/tpk/TP-0021']]],
-  ['Sales', [['Sales', '/s'], ['Enquiries', '/s/enq'], ['Enquiry', '/s/enq/EQ-117'], ['New enquiry', '/s/enq/new'], ['New quotation', '/s/quote/new?enq=EQ-118'], ['Quotations', '/s/quotes'], ['Quotation PDF', '/doc/quote/QT-0412'], ['Buyers', '/s/buyers'], ['Buyer', '/s/buyer/b2'], ['Price list', '/s/prices']]],
-  ['Production', [['Production', '/p'], ['Order tracker', '/p/order/SO-2031'], ['Fabric & trims', '/p/stock']]],
-  ['Money & reports', [['Money', '/a'], ['Test reports', '/c']]],
-  ['Everyone', [['Tasks', '/tasks'], ['Alerts', '/alerts'], ['Me', '/me'], ['Users & access', '/me/users'], ['AI settings', '/me/ai'], ['Firm details', '/me/firm']]],
+  ['Sales', [['Sales', '/s'], ['Enquiries', '/s/enq'], ['Enquiry', '/s/enq/EQ-117'], ['New enquiry', '/s/enq/new'], ['New quotation', '/s/quote/new?enq=EQ-118'], ['Quotations', '/s/quotes'], ['Quotation PDF', '/doc/quote/QT-0412'], ['Buyers', '/s/buyers'], ['Buyer', '/s/buyer/b2'], ['Products', '/s/prices'], ['Product', '/s/product/AS-E3-S47'], ['Edit product', '/edit/product/AS-E3-S47']]],
+  ['Production', [['Production', '/p'], ['Order tracker', '/p/order/SO-2031'], ['Fabric & trims', '/p/stock'], ['Fabric detail', '/p/stock/f-470'], ['Add fabric', '/edit/stock/new']]],
+  ['Money & reports', [['Money', '/a'], ['Test reports', '/c'], ['Upload test report', '/edit/report/new']]],
+  ['Everyone', [['Tasks', '/tasks'], ['Alerts', '/alerts'], ['Me', '/me'], ['Users & access', '/me/users'], ['AI settings', '/me/ai'], ['Firm details', '/me/firm'], ['Custom fields', '/me/fields']]],
 ];
 $('#index').innerHTML = INDEX.map(([h, l]) => `<h4>${h}</h4>${l.map(([t, g]) => `<a data-go="${g}" data-path="${g}">${t}</a>`).join('')}`).join('') + `<p class="hint">Tip: click inside the phone like a real app. In a tech pack, type a change in “Ask AI” at the bottom.</p>`;
 document.body.classList.add('theme-a');
@@ -695,5 +998,8 @@ const DEMOS = {
   ref: () => { $('#n-text').value = 'IFR coverall, red, reflective tape on arms and legs and vertical on shoulders, zip front, logo on chest, 100 nos'; ACT.aiDraft(); },
   p2: () => { const sc = $('.screen .scroll'); sc.scrollTop = sc.scrollHeight; },
   edit: () => ACT.tpEdit({ dataset: { f: 'colName' } }),
+  imp: () => showImport(SAMPLE_SHEET, 'Sample leads.xlsx'),
+  pd: () => ACT.addDone({ dataset: { id: 'SO-2031' } }),
+  ask2: () => { $('#sa-co').value = 'Bharat Steel Fab'; $('#sa-ph').value = '98765 43210'; $('#sa-who').value = 'Vikas'; $('#sa-qty').value = '120'; ACT.shopSend({ dataset: { p: 'AS-AF-C08' } }); },
 };
 const DEMO = new URLSearchParams(location.search).get('demo'); if (DEMO && DEMOS[DEMO]) setTimeout(DEMOS[DEMO], 700);
