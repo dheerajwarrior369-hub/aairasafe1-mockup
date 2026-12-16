@@ -90,13 +90,27 @@ const PRODUCTS = [
 ];
 
 /* buyers (sample) — avg = average days to pay */
+/* parties (sample). kind = party type → price list. GSTINs are dummy. bal = balance due now. */
 const BUYERS = [
-  { id: 'b1', name: 'Sigma Power Services', city: 'Raipur', ind: 'Power plant', who: 'R. Verma, Safety Head', phone: '98270 11223', bal: 186000, avg: 38, kind: 'Direct buyer' },
-  { id: 'b2', name: 'Nova Refineries Ltd', city: 'Vadodara', ind: 'Refinery', who: 'P. Shah, Purchase', phone: '98250 44110', bal: 412000, avg: 62, kind: 'Direct buyer' },
-  { id: 'b3', name: 'Kalinga Steel Works', city: 'Rourkela', ind: 'Steel plant', who: 'S. Mohanty, Stores', phone: '94370 55601', bal: 0, avg: 14, kind: 'Direct buyer' },
-  { id: 'b4', name: 'Urja Grid Contractors', city: 'Lucknow', ind: 'Electrical contractor', who: 'A. Khan, Owner', phone: '99350 20214', bal: 54000, avg: 21, kind: 'Dealer' },
-  { id: 'b5', name: 'Deccan Chem Industries', city: 'Hyderabad', ind: 'Chemical plant', who: 'K. Rao, EHS', phone: '98490 33781', bal: 0, avg: 0, kind: 'Direct buyer' },
+  { id: 'b1', name: 'Sigma Power Services', city: 'Raipur', ind: 'Power plant', who: 'R. Verma, Safety Head', phone: '98270 11223', bal: 186000, avg: 38, kind: 'Direct buyer', state: 'Chhattisgarh', gstin: '22ABCDE1234F1Z5', addr: 'Plot 14, Urla Industrial Area, Raipur', sm: 'im', next: '17 Dec' },
+  { id: 'b2', name: 'Nova Refineries Ltd', city: 'Vadodara', ind: 'Refinery', who: 'P. Shah, Purchase', phone: '98250 44110', bal: 412000, avg: 62, kind: 'Govt / PSU', state: 'Gujarat', gstin: '24ABCDE5678G1Z2', addr: 'Refinery Road, Koyali, Vadodara', sm: 'sa', next: '22 Dec' },
+  { id: 'b3', name: 'Kalinga Steel Works', city: 'Rourkela', ind: 'Steel plant', who: 'S. Mohanty, Stores', phone: '94370 55601', bal: 0, avg: 14, kind: 'Direct buyer', state: 'Odisha', gstin: '21ABCDE9012H1Z8', addr: 'Sector 19, Rourkela', sm: 'sa', next: '19 Dec' },
+  { id: 'b4', name: 'Urja Grid Contractors', city: 'Lucknow', ind: 'Electrical contractor', who: 'A. Khan, Owner', phone: '99350 20214', bal: 54000, avg: 21, kind: 'Contractor', state: 'Uttar Pradesh', gstin: '09ABCDE3456J1Z1', addr: 'Faizabad Road, Lucknow', sm: 'im', next: '16 Dec' },
+  { id: 'b5', name: 'Deccan Chem Industries', city: 'Hyderabad', ind: 'Chemical plant', who: 'K. Rao, EHS', phone: '98490 33781', bal: 0, avg: 0, kind: 'Direct buyer', state: 'Telangana', gstin: '36ABCDE7890K1Z4', addr: 'IDA Pashamylaram, Hyderabad', sm: 'sa', next: '23 Dec' },
+  { id: 'b6', name: 'Shakti Safety Traders', city: 'Kanpur', ind: 'Safety dealer', who: 'V. Gupta, Owner', phone: '98391 24507', bal: 118000, avg: 28, kind: 'Dealer', state: 'Uttar Pradesh', gstin: '09ABCDF1122L1Z6', addr: 'Naveen Market, Kanpur', sm: 'im', next: '16 Dec' },
+  { id: 'b7', name: 'Bharat Safety Distributors', city: 'Delhi', ind: 'Distributor', who: 'M. Arora, Purchase', phone: '98110 77654', bal: 0, avg: 18, kind: 'Distributor', state: 'Delhi', gstin: '07ABCDG3344M1Z9', addr: 'Mayapuri Phase 2, New Delhi', sm: 'im', next: '18 Dec' },
 ];
+/* party type → price list (% off the product price; rates can still be changed on any order or invoice) */
+const PTYPES = [
+  { name: 'Direct buyer', disc: 0, icon: 'building', cls: 'c-navy' },
+  { name: 'Dealer', disc: 15, icon: 'store', cls: 'c-orange' },
+  { name: 'Distributor', disc: 20, icon: 'truck', cls: 'c-purple' },
+  { name: 'Govt / PSU', disc: 5, icon: 'inst', cls: 'c-teal' },
+  { name: 'Contractor', disc: 8, icon: 'users', cls: 'c-green' },
+];
+const STATES = ['Uttar Pradesh', 'Delhi', 'Haryana', 'Uttarakhand', 'Bihar', 'Madhya Pradesh', 'Chhattisgarh', 'Odisha', 'Jharkhand', 'West Bengal', 'Gujarat', 'Maharashtra', 'Rajasthan', 'Punjab', 'Telangana', 'Andhra Pradesh', 'Karnataka', 'Tamil Nadu', 'Kerala', 'Assam'];
+const SIZES = ['S', 'M', 'L', 'XL', '2XL', '3XL'];
+
 
 /* enquiries → quote → order */
 const ENQS = [
@@ -112,13 +126,16 @@ const QUOTES = [
   { id: 'QT-0398', b: 'b1', date: '28 Nov', items: [['AS-AF-C08', 40, 2800, 18]], st: 'Accepted', valid: '28 Dec' },
 ];
 /* order stages on the floor */
-const STAGES = [['fabric', 'Fabric in'], ['cut', 'Cutting'], ['stitch', 'Stitching'], ['tape', 'Tape & finish'], ['qc', 'QC'], ['packed', 'Packed'], ['sent', 'Dispatched']];
+const STAGES = [['new', 'Order taken'], ['fabric', 'Fabric in'], ['cut', 'Cutting'], ['stitch', 'Stitching'], ['tape', 'Tape & finish'], ['qc', 'QC'], ['packed', 'Packed'], ['sent', 'Dispatched'], ['done', 'Delivered']];
 const ORDERS = [
-  { id: 'SO-2031', b: 'b2', p: 'AS-TFR-C35', qty: 300, col: 'Orange', stage: 'stitch', done: 140, due: '05 Jan', tp: 'TP-0019', po: 'NRL/PUR/7781' },
-  { id: 'SO-2028', b: 'b1', p: 'AS-AF-C08', qty: 40, col: 'Navy', stage: 'qc', done: 40, due: '22 Dec', po: 'SPS/26/1190' },
-  { id: 'SO-2025', b: 'b3', p: 'AS-E3-C47', qty: 80, col: 'Navy / Orange', stage: 'packed', done: 80, due: '18 Dec', po: 'KSW-PO-5512' },
-  { id: 'SO-2019', b: 'b4', p: 'AS-TFR-S24', qty: 50, col: 'Royal blue', stage: 'sent', done: 50, due: '10 Dec', po: 'UGC-114', lr: 'LR 88213 · VRL' },
+  { id: 'SO-2033', b: 'b6', date: '16 Dec', by: 'im', items: [['AS-AF-SH08', 'Navy', { M: 10, L: 15, XL: 10, '2XL': 5 }, 1600, 5], ['AS-AF-PT08', 'Navy', { M: 10, L: 15, XL: 10, '2XL': 5 }, 1450, 5], ['AS-AF-GL08', 'Navy', { L: 20, XL: 20 }, 550, 5]], stage: 'new', done: 0, due: '05 Jan', po: 'SST/PO/266' },
+  { id: 'SO-2031', b: 'b2', date: '06 Dec', by: 'sa', items: [['AS-TFR-C35', 'Orange', { M: 80, L: 120, XL: 70, '2XL': 30 }, 2050, 5]], stage: 'stitch', done: 140, due: '05 Jan', tp: 'TP-0019', po: 'NRL/PUR/7781' },
+  { id: 'SO-2028', b: 'b1', date: '29 Nov', by: 'im', items: [['AS-AF-C08', 'Orange', { M: 10, L: 15, XL: 15 }, 2800, 18]], stage: 'qc', done: 40, due: '22 Dec', po: 'SPS/26/1190' },
+  { id: 'SO-2025', b: 'b3', date: '24 Nov', by: 'sa', items: [['AS-E3-C47', 'Navy / Orange', { M: 20, L: 30, XL: 20, '2XL': 10 }, 2200, 5]], stage: 'packed', done: 80, due: '18 Dec', po: 'KSW-PO-5512' },
+  { id: 'SO-2019', b: 'b4', date: '18 Nov', by: 'im', items: [['AS-TFR-S24', 'Royal blue', { M: 15, L: 20, XL: 15 }, 1500, 5]], stage: 'done', done: 50, due: '10 Dec', po: 'UGC-114', lr: 'LR 88213 · VRL' },
 ];
+/* every order also carries p / qty / col (first line, total pieces) for the floor screens */
+ORDERS.forEach(o => { o.p = o.items[0][0]; o.col = o.items[0][1]; o.qty = o.items.reduce((a, it) => a + Object.values(it[2]).reduce((x, y) => x + y, 0), 0); });
 
 /* fabric & trims — rate is cost price, used for tech-pack costing */
 const STOCK = [
@@ -167,6 +184,7 @@ const TECHPACKS = [
 const STAFF = [
   { id: 'hu', name: 'Hussain', ini: 'H', c: '#1E2A78', role: 'Owner', login: '91318 32039', pw: 'as@2741', access: ['Studio', 'Sales', 'Production', 'Money', 'Reports'], st: 'Active' },
   { id: 'sa', name: 'Sana (Sales)', ini: 'S', c: '#E3141B', role: 'Sales & enquiries', login: '98390 11821', pw: 'as@5512', access: ['Studio', 'Sales'], st: 'Active' },
+  { id: 'im', name: 'Imran (Field sales)', ini: 'I', c: '#AF52DE', role: 'Field sales', login: '96217 30455', pw: 'as@6620', access: ['Sales', 'Money'], st: 'Active' },
   { id: 'ra', name: 'Rafiq (Floor)', ini: 'R', c: '#E8711C', role: 'Production in-charge', login: '93351 66010', pw: 'as@3307', access: ['Production'], st: 'Active' },
   { id: 'ne', name: 'Neha (Accounts)', ini: 'N', c: '#2F7D4F', role: 'Accounts', login: '97210 43198', pw: 'as@8823', access: ['Money'], st: 'Active' },
 ];
@@ -185,10 +203,76 @@ const ALERTS = [
   { day: 'Yesterday', icon: 'rupee', c: 'o', t: 'Payment received ₹96,000', s: 'Urja Grid Contractors · NEFT', time: '12:05', go: '/a' },
 ];
 const PAYMENTS = [
-  { id: 'RC-0311', b: 'b4', amt: 96000, date: '15 Dec', mode: 'NEFT' },
-  { id: 'RC-0309', b: 'b1', amt: 150000, date: '09 Dec', mode: 'RTGS' },
+  { id: 'RC-0311', b: 'b4', amt: 96000, date: '15 Dec', mode: 'NEFT', ref: 'SBIN526349881', inv: 'AS/26-27/0142' },
+  { id: 'RC-0310', b: 'b6', amt: 50000, date: '12 Dec', mode: 'UPI', ref: '634512998871' },
+  { id: 'RC-0309', b: 'b1', amt: 150000, date: '09 Dec', mode: 'RTGS', ref: 'HDFCR52026120911' },
 ];
-const FIRM = { name: 'AAIRASAFE', addr: 'Lucknow, Uttar Pradesh, India', phone: '+91 91318 32039', mail: 'india@aairasafe.com', web: 'aairasafe.com', gst: 'To be added', bank: 'To be added' };
+/* tax invoices: items [pid, colour, {size: qty}, rate, gst, hsn]. Freight is taxed at the highest line rate. */
+const INVOICES = [
+  { id: 'AS/26-27/0148', b: 'b3', date: '15 Dec', order: 'SO-2025', dc: 'AS/DC-0091', items: [['AS-E3-C47', 'Navy / Orange', { M: 20, L: 30, XL: 20, '2XL': 10 }, 2200, 5]], disc: 0, freight: 4500, eway: '1812 4455 6601', lr: 'LR 90122 · TCI Freight', st: 'Due' },
+  { id: 'AS/26-27/0146', b: 'b1', date: '08 Dec', order: 'SO-2021', items: [['AS-AF-JK08', 'Navy', { L: 20, XL: 20 }, 3400, 18], ['AS-AF-BC08', 'Navy', { Free: 40 }, 750, 5]], disc: 5, freight: 0, eway: '1812 3301 2209', st: 'Part paid' },
+  { id: 'AS/26-27/0142', b: 'b4', date: '11 Dec', order: 'SO-2019', dc: 'AS/DC-0088', items: [['AS-TFR-S24', 'Royal blue', { M: 15, L: 20, XL: 15 }, 1500, 5]], disc: 0, freight: 1200, st: 'Paid' },
+  { id: 'AS/26-27/0139', b: 'b6', date: '02 Dec', items: [['AS-TFR-C24', 'Orange', { M: 30, L: 40, XL: 30 }, 1190, 5], ['AS-CC-001', 'Royal blue', { L: 30, XL: 20 }, 510, 5]], disc: 0, freight: 0, st: 'Part paid' },
+];
+/* delivery challans (to buyers) and job-work challans (cut pieces / fabric to stitching units, returnable) */
+const CHALLANS = [
+  { id: 'AS/DC-0091', type: 'dc', b: 'b3', date: '15 Dec', order: 'SO-2025', items: [['AS-E3-C47', 'Navy / Orange', { M: 20, L: 30, XL: 20, '2XL': 10 }]], vehicle: 'UP32 KT 4471', trans: 'TCI Freight', lr: 'LR 90122', eway: '1812 4455 6601' },
+  { id: 'AS/DC-0088', type: 'dc', b: 'b4', date: '10 Dec', order: 'SO-2019', items: [['AS-TFR-S24', 'Royal blue', { M: 15, L: 20, XL: 15 }]], vehicle: 'UP32 HN 1180', trans: 'Own vehicle', lr: '' },
+  { id: 'AS/JW-0034', type: 'jw', j: 'j1', date: '12 Dec', order: 'SO-2031', mat: [['Cut pieces · FR Coverall 350 GSM, orange', 120, 'pcs'], ['FR reflective tape 50 mm', 300, 'm'], ['Brass zip 5 no.', 120, 'pcs']], back: 0, vehicle: 'Hand cart', st: 'At job worker' },
+];
+const SUPPLIERS = [
+  { id: 's1', kind: 'Supplier', name: 'Arvind Ltd', city: 'Ahmedabad', state: 'Gujarat', phone: '98250 61230', gstin: '24ABCDH5566N1Z3', bal: 256200 },
+  { id: 's2', kind: 'Supplier', name: 'Lucknow Textiles', city: 'Lucknow', state: 'Uttar Pradesh', phone: '94150 22781', gstin: '09ABCDJ7788P1Z7', bal: 84000 },
+  { id: 's3', kind: 'Supplier', name: 'Delhi Trims', city: 'Delhi', state: 'Delhi', phone: '98111 40932', gstin: '07ABCDK9900Q1Z2', bal: 0 },
+  { id: 's4', kind: 'Supplier', name: 'Kanpur Weaves', city: 'Kanpur', state: 'Uttar Pradesh', phone: '94151 77034', gstin: '09ABCDL2211R1Z5', bal: 0 },
+  { id: 'j1', kind: 'Job worker', name: 'Rizwan Stitching Unit', city: 'Lucknow', state: 'Uttar Pradesh', phone: '95540 18823', gstin: '', bal: 18600 },
+  { id: 'j2', kind: 'Job worker', name: 'Noor Garments (job work)', city: 'Barabanki', state: 'Uttar Pradesh', phone: '97922 60415', gstin: '', bal: 0 },
+];
+/* purchase orders to suppliers — Hussain approves before they go */
+const POS = [
+  { id: 'PO-0061', sup: 's1', date: '16 Dec', items: [['f-ifr', 400]], st: 'Awaiting approval', by: 'ra', note: 'Navy, same shade as last lot' },
+  { id: 'PO-0060', sup: 's3', date: '14 Dec', items: [['t-thr', 30]], st: 'Approved', by: 'ra' },
+  { id: 'PO-0057', sup: 's2', date: '05 Dec', items: [['f-t24', 800], ['f-t35', 400]], st: 'Received', by: 'hu' },
+];
+/* purchase bills from suppliers: items [stock id, qty, rate, gst] */
+const PURCHASES = [
+  { id: 'PB-0218', sup: 's2', bill: 'LT/2612/0419', date: '07 Dec', po: 'PO-0057', items: [['f-t24', 800, 265, 5], ['f-t35', 400, 340, 5]] },
+  { id: 'PB-0215', sup: 's1', bill: 'ARV/INV/88231', date: '28 Nov', items: [['f-ifr', 400, 610, 5]] },
+];
+const SUPPAY = [
+  { id: 'SP-0102', sup: 's2', amt: 280000, date: '10 Dec', mode: 'NEFT', ref: 'UTIBR52026121001' },
+];
+const EXPENSES = [
+  { id: 'EX-0412', date: '15 Dec', cat: 'Job work', amt: 18600, mode: 'Cash', note: 'Rizwan Stitching · 120 coveralls', by: 'ra' },
+  { id: 'EX-0411', date: '14 Dec', cat: 'Freight', amt: 4500, mode: 'UPI', note: 'TCI Freight · Rourkela', by: 'ne' },
+  { id: 'EX-0410', date: '10 Dec', cat: 'Electricity', amt: 22340, mode: 'NEFT', note: 'UPPCL · November', by: 'ne' },
+  { id: 'EX-0409', date: '07 Dec', cat: 'Wages', amt: 186000, mode: 'NEFT', note: 'Floor staff · November', by: 'ne' },
+  { id: 'EX-0408', date: '05 Dec', cat: 'Testing', amt: 38000, mode: 'NEFT', note: 'NITRA · EN ISO 11612 test', by: 'hu' },
+];
+const EXCATS = ['Wages', 'Job work', 'Electricity', 'Rent', 'Freight', 'Testing', 'Packing', 'Office', 'Travel', 'Other'];
+/* finished goods kept ready for daily-demand items: [pid, colour, {size: qty}, min total] */
+const FG = [
+  ['AS-TFR-C24', 'Orange', { M: 40, L: 55, XL: 35, '2XL': 10 }, 100],
+  ['AS-CC-001', 'Royal blue', { M: 60, L: 80, XL: 45 }, 120],
+  ['AS-AF-SH08', 'Navy', { M: 6, L: 8, XL: 4 }, 40],
+  ['AS-AF-PT08', 'Navy', { M: 5, L: 9, XL: 6 }, 40],
+  ['AS-AF-GL08', 'Navy', { L: 30, XL: 25 }, 40],
+  ['AS-HV-CV', 'Orange', { L: 18, XL: 12 }, 25],
+];
+/* daily production log: pieces done per stage, for an order or for stock */
+const DAILY = [
+  { id: 'DP-0512', date: '16 Dec', order: 'SO-2031', stage: 'stitch', pcs: 40, line: 'Line 1 · Salma', by: 'ra' },
+  { id: 'DP-0511', date: '15 Dec', order: 'SO-2031', stage: 'stitch', pcs: 52, line: 'Line 1 · Salma', by: 'ra' },
+  { id: 'DP-0510', date: '15 Dec', order: 'SO-2028', stage: 'qc', pcs: 40, line: 'QC · Faizan', by: 'ra' },
+  { id: 'DP-0509', date: '14 Dec', p: 'AS-TFR-C24', stage: 'packed', pcs: 30, line: 'Line 2 · Rehana', by: 'ra' },
+];
+/* sales visits (GPS + photo) */
+const VISITS = [
+  { id: 'VS-301', b: 'b4', date: '16 Dec', by: 'im', time: '10:40', note: 'Needs 40 arc flash sets for substation job', gps: true, photo: false, order: false },
+  { id: 'VS-300', b: 'b6', date: '16 Dec', by: 'im', time: '12:15', note: 'Dealer order for arc flash 8 cal', gps: true, photo: true, order: true },
+  { id: 'VS-298', b: 'b7', date: '15 Dec', by: 'im', time: '15:20', note: 'Wants dealer price list PDF', gps: true, photo: true, order: false },
+];
+const FIRM = { name: 'AAIRASAFE', addr: 'Lucknow, Uttar Pradesh, India', phone: '+91 91318 32039', mail: 'india@aairasafe.com', web: 'aairasafe.com', gst: 'To be added', state: 'Uttar Pradesh', sc: '09', pan: 'To be added', bank: 'To be added', ifsc: 'To be added', invPre: 'AS/26-27/', terms: 'Payment within 30 days. Goods once sold will not be taken back. Subject to Lucknow jurisdiction.' };
 
 /* custom fields the owner adds (EHN One style): area → [label, type] */
-const FIELDS = { buyer: [['Payment terms', 'text']], enq: [], order: [], stock: [['Shade / lot no.', 'text']], product: [], report: [] };
+const FIELDS = { buyer: [['Payment terms', 'text']], enq: [], order: [], stock: [['Shade / lot no.', 'text']], product: [], report: [], supplier: [], expense: [] };

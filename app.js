@@ -36,7 +36,7 @@ const stockSig = s => s.qty < s.min ? 'r' : s.qty < s.min * 1.4 ? 'y' : 'g';
 const buySig = b => b.avg <= 30 ? 'g' : b.avg <= 45 ? 'y' : 'r';
 const recv = () => BUYERS.reduce((a, b) => a + b.bal, 0);
 const lowN = () => STOCK.filter(s => stockSig(s) === 'r').length;
-const floorN = () => ORDERS.filter(o => o.stage !== 'sent').length;
+const floorN = () => ORDERS.filter(o => !['new', 'sent', 'done'].includes(o.stage)).length;
 const draftN = () => TECHPACKS.filter(t => t.st === 'Draft').length;
 const newEnq = () => ENQS.filter(e => e.st === 'New').length;
 const stIdx = k => STAGES.findIndex(x => x[0] === k);
@@ -296,7 +296,7 @@ const ACT = {
   saveEnq: () => { const t = $('#e-text').value.trim(); if (!t) return hud('Write what the buyer wants', 'alert'); const id = 'EQ-' + (119 + ENQS.length - 5), r = aiRead(t, defSpec('coverall'), 'coverall'); ENQS.unshift({ id, b: S.eBuyer || 'b5', t, qty: r.sp.qty, unit: r.type === 'coverall' ? 'nos' : 'sets', need: $('#e-need').value || '—', st: 'New', date: TODAY, src: S.eSrc || 'WhatsApp' }); navR('/s/enq/' + id); hud('Enquiry saved'); },
   enqStage: a => { const e = EQ(a.dataset.id); e.st = a.dataset.s; refresh(); hud(e.st); },
   saveQuote: () => { const id = 'QT-0' + (413 + QUOTES.length - 3), qty = +$('#q-qty').value || 1, rate = +$('#q-rate').value || PR(S.qProd).price, gst = parseFloat($('#q-gst').value); QUOTES.unshift({ id, b: S.qBuyer, date: TODAY, items: [[S.qProd, qty, rate, isNaN(gst) ? PR(S.qProd).gst : gst]], st: 'Sent', tp: S.qTp || null, valid: '15 Jan' }); const e = S.qEnq && EQ(S.qEnq); if (e) { e.st = 'Quoted'; e.q = id; } navR('/doc/quote/' + id); setTimeout(() => banner('Quotation ready', `${id} · ${B(S.qBuyer).name} · ${inr(qty * rate)} + GST`), 600); },
-  quoteWon: a => { const q = QUOTES.find(x => x.id === a.dataset.id), it = q.items[0], id = 'SO-20' + (32 + ORDERS.length - 4); q.st = 'Accepted'; const e = ENQS.find(x => x.q === q.id); if (e) { e.st = 'Won'; e.o = id; } ORDERS.unshift({ id, b: q.b, p: it[0], qty: it[1], col: q.tp ? TP(q.tp).spec.colName : 'As per TDS', stage: 'fabric', done: 0, due: '20 Jan', tp: q.tp, po: 'Buyer PO awaited' }); navR('/p/order/' + id); setTimeout(() => banner('Order created', `${id} · sent to the floor with the tech pack`), 600); },
+  quoteWon: a => { const q = QUOTES.find(x => x.id === a.dataset.id), it = q.items[0], id = 'SO-' + (Math.max(...ORDERS.map(o => +o.id.slice(3))) + 1); q.st = 'Accepted'; const e = ENQS.find(x => x.q === q.id); if (e) { e.st = 'Won'; e.o = id; } ORDERS.unshift({ id, b: q.b, date: TODAY, by: ME, items: [[it[0], q.tp ? TP(q.tp).spec.colName : 'As per TDS', { 'As per size list': it[1] }, it[2], it[3] ?? PR(it[0]).gst]], p: it[0], qty: it[1], col: q.tp ? TP(q.tp).spec.colName : 'As per TDS', stage: 'fabric', done: 0, due: '20 Jan', tp: q.tp, po: 'Buyer PO awaited' }); navR('/p/order/' + id); setTimeout(() => banner('Order created', `${id} · sent to the floor with the tech pack`), 600); },
   /* production */
   nextStage: a => { const o = ORD(a.dataset.id), i = stIdx(o.stage); if (i < STAGES.length - 1) { o.stage = STAGES[i + 1][0]; o.done = ['cut', 'stitch', 'tape', 'qc'].includes(o.stage) ? 0 : o.qty; } refresh(); hud(stName(o.stage)); if (o.stage === 'sent') banner('Dispatched', `${o.id} · ${B(o.b).name} · buyer gets the LR on WhatsApp`); },
   addDone: a => { const o = ORD(a.dataset.id), left = o.qty - o.done; S.pdId = o.id;
@@ -561,7 +561,7 @@ route(/^\/p\/order\/([\w-]+)$/, id => {
     <div class="kv" style="margin-top:12px"><div><b>${o.qty}</b><span>Ordered</span></div><div><b>${o.done}</b><span>${stName(o.stage)} done</span></div><div><b>${o.due}</b><span>Due</span></div></div>
     <div class="track">${STAGES.map(([k, n], j) => `<div class="tstep ${j < i ? 'done' : j === i ? 'now' : ''}"><i>${j < i ? ic('check') : j + 1}</i><div><b>${n}</b><span>${j < i ? 'Done' : j === i ? (['cut', 'stitch', 'tape', 'qc'].includes(k) ? `${o.done} of ${o.qty} done` : k === 'sent' ? (o.lr || 'Sent') : 'Now') : ''}</span></div></div>`).join('')}</div>
     ${group([tp ? row({ icon: 'spark', cls: 'c-ai', t: 'Tech pack', s: `${tp.name} · Rev ${String(tp.rev).padStart(2, '0')}`, go: '/doc/tpk/' + tp.id }) : row({ icon: 'spark', cls: 'c-gray', t: 'No tech pack linked', s: 'Make one in Studio', go: '/tp/new' }), row({ icon: 'building', cls: 'c-teal', t: B(o.b).name, go: '/s/buyer/' + o.b })])}${cfGroup('order', o)}${docsGroup(o)}
-    <div class="btns">${['cut', 'stitch', 'tape', 'qc'].includes(o.stage) ? `<button class="btn s" data-act="addDone" data-id="${o.id}">${ic('plus')}Add pieces done</button>` : ''}${o.stage !== 'sent' ? `<button class="btn p" data-act="nextStage" data-id="${o.id}">${ic('check')}Move to ${STAGES[i + 1][1]}</button>` : ''}</div>`,
+    <div class="btns">${['cut', 'stitch', 'tape', 'qc'].includes(o.stage) ? `<button class="btn s" data-act="addDone" data-id="${o.id}">${ic('plus')}Add pieces done</button>` : ''}${i < STAGES.length - 1 ? `<button class="btn p" data-act="nextStage" data-id="${o.id}">${ic('check')}Move to ${STAGES[i + 1][1]}</button>` : ''}</div>`,
   };
 });
 route(/^\/p\/stock$/, () => ({
@@ -614,7 +614,7 @@ route(/^\/me$/, () => ({
   title: 'Me', tab: 'me',
   note: ['Me & settings', 'Profile, users and access, AI settings, firm details printed on every PDF, sign out.'],
   body: `<div class="card mecard"><span class="avwrap" data-act="photo">${meAv('lg')}<i>${ic('camera')}</i></span><div style="flex:1;min-width:0"><b style="font-size:20px;display:block">Hussain</b><div style="color:var(--l2);font-size:15px">Owner · AAIRASAFE</div><div style="font-size:15px;margin-top:4px"><span class="blue" data-act="photo" style="cursor:pointer">${S.photo ? 'Change photo' : 'Upload photo'}</span></div></div></div>
-  ${group([row({ icon: 'users', cls: 'c-navy', t: 'Users & access', v: STAFF.filter(s => s.st !== 'Left').length, go: '/me/users' }), row({ icon: 'spark', cls: 'c-ai', t: 'AI settings', go: '/me/ai' }), row({ icon: 'tag', cls: 'c-red', t: 'Products', v: PRODUCTS.length, go: '/s/prices' }), row({ icon: 'building', cls: 'c-teal', t: 'Firm details', go: '/me/firm' }), row({ icon: 'edit', cls: 'c-indigo', t: 'Custom fields', s: 'Add your own fields anywhere', go: '/me/fields' })])}
+  ${group([row({ icon: 'users', cls: 'c-navy', t: 'Users & access', v: STAFF.filter(s => s.st !== 'Left').length, go: '/me/users' }), row({ icon: 'spark', cls: 'c-ai', t: 'AI settings', go: '/me/ai' }), row({ icon: 'tag', cls: 'c-red', t: 'Products', v: PRODUCTS.length, go: '/s/prices' }), row({ icon: 'table', cls: 'c-brown', t: 'Price lists', s: 'By party type', go: '/me/prices' }), row({ icon: 'building', cls: 'c-teal', t: 'Firm details', s: 'GSTIN, bank, invoice no.', go: '/me/firm' }), row({ icon: 'edit', cls: 'c-indigo', t: 'Custom fields', s: 'Add your own fields anywhere', go: '/me/fields' })])}
   ${group([row({ icon: 'out', cls: 'c-red', t: 'Sign out', act: 'signout' })])}`,
 }));
 route(/^\/me\/users$/, () => ({
@@ -750,7 +750,7 @@ const cfGroup = (area, rec) => (FIELDS[area] || []).length ? group(FIELDS[area].
 const LIBS = {};
 const loadLib = src => LIBS[src] || (LIBS[src] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete LIBS[src]; no(new Error('load ' + src)); }; document.head.appendChild(s); }));
 const PDFS = {};
-const pdfName = p => { const [, , k, id] = p.split('/'), t = TP(id); return ((k === 'tds' ? `TDS - ${t ? t.name : id}` : k === 'tpk' ? `Tech pack - ${t ? t.name : id}` : k === 'quote' ? `Quotation ${id} - AAIRASAFE` : `AAIRASAFE ${id}`).replace(/[\/\\:*?"<>|]+/g, '-')) + '.pdf'; };
+const pdfName = p => { const [, , k, id] = p.split('/'), t = TP(id); return ((k === 'tds' ? `TDS - ${t ? t.name : id}` : k === 'tpk' ? `Tech pack - ${t ? t.name : id}` : k === 'quote' ? `Quotation ${id} - AAIRASAFE` : (typeof docTitle === 'function' && docTitle(k, id)) || `AAIRASAFE ${id}`).replace(/[\/\\:*?"<>|]+/g, '-')) + '.pdf'; };
 async function makePDF(html, name) {
   await loadLib('assets/lib/html2canvas.min.js'); await loadLib('assets/lib/jspdf.umd.min.js');
   const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-5000px;top:0;width:420px;background:#fff;--brand:#1E2A78;--red:#E3141B'; box.innerHTML = html; document.body.appendChild(box);
@@ -771,7 +771,7 @@ function prepPDF(el, wait = 650) {
   e.pr = new Promise(r => setTimeout(r, wait)).then(() => makePDF(html, pdfName(p))).then(f => (e.file = f));
   e.pr.catch(() => { }); PDFS[p] = e; return e;
 }
-const docPhone = () => { const [, , k, id] = curPath.split('/'); const q = k === 'quote' && QUOTES.find(x => x.id === id), t = (k === 'tds' || k === 'tpk') && TP(id), b = q ? B(q.b) : t && t.b ? B(t.b) : null; return b ? '91' + b.phone.replace(/\D/g, '').slice(-10) : ''; };
+const docPhone = () => { const [, , k, id] = curPath.split('/'); const dp = typeof docPh === 'function' && docPh(k, id); if (dp) return dp; const q = k === 'quote' && QUOTES.find(x => x.id === id), t = (k === 'tds' || k === 'tpk') && TP(id), b = q ? B(q.b) : t && t.b ? B(t.b) : null; return b ? '91' + b.phone.replace(/\D/g, '').slice(-10) : ''; };
 function doSend(how, f) {
   if (how === 'save') { download(f); return hud(`PDF saved<br><small style="font-weight:400;color:var(--l2)">${esc(f.name)}</small>`, 'pdf'); }
   if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: f.name }).catch(() => { });
