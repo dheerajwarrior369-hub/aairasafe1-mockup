@@ -10,8 +10,11 @@ const sumSz = sz => Object.values(sz || {}).reduce((a, b) => a + (+b || 0), 0);
 const szTxt = sz => Object.entries(sz || {}).filter(([, q]) => +q).map(([s, q]) => s === 'Free' ? `${q} free size` : /^[A-Z0-9]{1,3}$/.test(s) ? `${s} ${q}` : `${s} ${q}`).join(' · ');
 const PT = name => PTYPES.find(t => t.name === name) || PTYPES[0];
 const partyRate = (pid, b) => Math.round(PR(pid).price * (1 - PT(B(b).kind).disc / 100));
-const HSN = { coverall: '6211', kit: '6211', set: '6203', jset: '6203', jacket: '6203', pant: '6203', shirt: '6205', tshirt: '6109', gloves: '6116', balaclava: '6505', apron: '6211', legguard: '6307', socks: '6115' };
-const hsnOf = p => p.hsn || HSN[p.type] || '6211';
+/* 8-digit HSN by garment and fibre (cotton vs man-made: IFR, aramid, Moda blend, FR hi-vis), as on AAIRASAFE's own invoice (cotton coverall = 62113200). CA to confirm before going live. */
+const HSN = { coverall: ['62113200', '62113300'], kit: ['62113200', '62113300'], apron: ['62113200', '62113300'], set: ['62032200', '62032300'], jset: ['62032200', '62032300'], jacket: ['62033200', '62033300'], pant: ['62034200', '62034300'], shirt: ['62052000', '62053000'], tshirt: ['61091000', '61099020'], gloves: ['62160000', '62160000'], balaclava: ['65050090', '65050090'], legguard: ['63079090', '63079090'], socks: ['61159500', '61159600'] };
+const mmf = p => ['arc', 'ifr', 'hv'].includes(p.grp) || /IFR|Inherent|Moda|aramid|FR knit/i.test(p.spec || '');
+const hsnOf = p => p.hsn || (HSN[p.type] || HSN.coverall)[mmf(p) ? 1 : 0];
+const hsnTxt = h => String(h).replace(/^(\d{4})(\d{2})(\d{2})$/, '$1 $2 $3');
 const STC = { 'Uttar Pradesh': '09', Delhi: '07', Haryana: '06', Uttarakhand: '05', Bihar: '10', 'Madhya Pradesh': '23', Chhattisgarh: '22', Odisha: '21', Jharkhand: '20', 'West Bengal': '19', Gujarat: '24', Maharashtra: '27', Rajasthan: '08', Punjab: '03', Telangana: '36', 'Andhra Pradesh': '37', Karnataka: '29', 'Tamil Nadu': '33', Kerala: '32', Assam: '18' };
 const interState = b => (B(b).state || FIRM.state) !== FIRM.state;
 const szFor = p => ['balaclava', 'apron', 'legguard', 'socks'].includes(p.type) ? ['Free'] : SIZES;
@@ -555,7 +558,7 @@ R2(/^\/me\/firm$/, () => ({
   title: 'Firm details', back: ['Me', '/me'], tab: 'me',
   note: ['Firm details', 'Printed on every tax invoice, challan, receipt, PO, quotation, proforma and TDS. Taken from AAIRASAFE’s own invoice settings: GSTIN 09AIFPH5809R1ZM, PAN, IEC and the Axis Bank account.'],
   body: `<div class="card" style="text-align:center"><img src="assets/logo-h.png" alt="AAIRASAFE" style="width:86%"></div>${group([['Name', 'name'], ['Address', 'addr'], ['State', 'state'], ['Phone', 'phone'], ['Email', 'mail'], ['Web', 'web']].map(([l, k]) => k === 'addr' ? `<div class="row col"><span class="lbl" style="font-size:13px;color:var(--l2)">Address</span><textarea data-firm="addr" rows="2">${esc(FIRM.addr)}</textarea></div>` : `<div class="row"><span class="lbl">${l}</span><input data-firm="${k}" value="${esc(FIRM[k])}"></div>`), 'Firm')}
-  ${group([['GSTIN', 'gst'], ['PAN', 'pan'], ['IEC', 'iec'], ['Bank', 'bank'], ['IFSC', 'ifsc'], ['SWIFT', 'swift'], ['Invoice no. starts', 'invPre']].map(([l, k]) => `<div class="row"><span class="lbl">${l}</span><input data-firm="${k}" value="${esc(FIRM[k])}"></div>`), 'Tax & bank')}
+  ${group([['GSTIN', 'gst'], ['PAN', 'pan'], ['IEC', 'iec'], ['Bank', 'bankName'], ['Account no.', 'acNo'], ['IFSC', 'ifsc'], ['Branch', 'branch'], ['SWIFT', 'swift'], ['Invoice no. starts', 'invPre']].map(([l, k]) => `<div class="row"><span class="lbl">${l}</span><input data-firm="${k}" value="${esc(FIRM[k])}"></div>`), 'Tax & bank')}
   ${group([`<div class="row col"><span class="lbl" style="font-size:13px;color:var(--l2)">Terms on invoice</span><textarea data-firm="terms" rows="3">${esc(FIRM.terms)}</textarea></div>`], '', 'Saved as you type.')}`,
 }));
 
@@ -861,7 +864,8 @@ R2(/^\/s\/quote\/new$/, () => {
     <div class="btns"><button class="btn p" data-act="saveQuote" ${v.items.length ? '' : 'disabled style="opacity:.4"'}>${ic('pdf')}Make quotation PDF</button></div><div style="height:30px"></div>`,
   };
 });
-const quoteDoc = id => {
+const quoteDoc = id => d9Quote(id);
+const quoteDocV7 = id => {
   const q = QUOTES.find(x => x.id === id) || QUOTES[0], b = B(q.b), c = qtCalc(q), e = ENQS.find(x => x.q === q.id);
   return docS(q.id, ['Quotations', '/s/quotes'], `${pHead()}<h4>QUOTATION</h4>
   <div class="meta">${partyBox('Quotation to', b)}<div><span>Quotation</span><b>${q.id}</b><br>Date ${q.date} 2026<br>Valid till ${esc(q.valid)}${e ? '<br>Your enquiry ' + e.id + ' · ' + e.date : ''}${q.tp ? '<br>TDS ' + q.tp + ' attached' : ''}</div></div>
@@ -1069,6 +1073,199 @@ Object.assign(ACT, {
   pfParty: () => pickParty('Bill to', id => { S.pf.b = id; S.pf.items = S.pf.items.map(l => [l[0], l[1], l[2], partyRate(l[0], id), l[4]]); refresh(); }),
   dcParty: () => pickParty('Deliver to', id => { S.dc.b = id; const o = ORDERS.find(x => x.b === id && x.stage === 'packed'); S.dc.order = o ? o.id : ''; S.dc.items = o ? o.items.map(l => [l[0], l[1], { ...l[2] }]) : []; refresh(); }),
   coGst: () => gsOpen(id => { S.co = { b: id, cart: [] }; refresh(); }),
+});
+
+/* ================= v9 (16 Dec): professional, easy documents =================
+   One look for every PDF: logo + title badge, firm strip with GSTIN/PAN, labelled boxes, clean items table,
+   HSN-wise tax summary, navy grand-total band, bank + terms + signature boxes, footer. */
+Object.assign(FIRM, { bankName: 'Axis Bank', acName: 'AAIRASAFE', acNo: '921020029999213', branch: 'Telibagh, Lucknow 226025' });
+const stOf = b => `${esc(b.state || FIRM.state)} (${STC[b.state || FIRM.state] || '—'})`;
+const d9Head = (title, tag, tagCls = '') => `<div class="d9h"><img src="assets/logo-h.png" alt="AAIRASAFE"><div class="d9t"><b>${title}</b>${tag ? `<span class="${tagCls}">${tag}</span>` : ''}</div></div>
+<div class="d9firm"><b>AAIRASAFE</b> · ${esc(FIRM.addr)}<br>GSTIN <b>${esc(FIRM.gst)}</b> · PAN ${esc(FIRM.pan)} · ${esc(FIRM.state)} (${FIRM.sc}) · ${esc(FIRM.phone)} · ${esc(FIRM.mail)}</div>`;
+const d9Party = (h, b) => `<div class="d9box"><span class="d9l">${h}</span><b>${esc(b.name)}</b><p>${esc(b.addr || b.city || '')}</p><dl>${b.gstin ? `<dt>GSTIN</dt><dd>${esc(b.gstin)}</dd>` : ''}<dt>State</dt><dd>${stOf(b)}</dd>${b.phone ? `<dt>Phone</dt><dd>${esc(b.phone)}</dd>` : ''}</dl></div>`;
+const d9Info = (h, kv, cls = '') => `<div class="d9box ${cls}"><span class="d9l">${h}</span><dl>${kv.filter(x => x && x[1]).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>`;
+const d9Items = c => `<table class="d9tb"><thead><tr><th>#</th><th>Item</th><th>HSN</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">GST</th><th class="r">Amount</th></tr></thead><tbody>${c.lines.map((l, i) => `<tr><td>${i + 1}</td><td><b>${esc(PR(l.pid).name)}</b><small>${esc(l.col)}${l.sz.Qty ? '' : ' · ' + szTxt(l.sz)}</small></td><td>${hsnOf(PR(l.pid))}</td><td class="r">${l.q}</td><td class="r">${inr(l.rate)}</td><td class="r">${l.gst}%</td><td class="r">${inr(l.amt)}</td></tr>`).join('')}</tbody>
+<tfoot><tr><td></td><td>Total</td><td></td><td class="r">${c.pcs} pcs</td><td></td><td></td><td class="r">${inr(c.sub)}</td></tr></tfoot></table>`;
+function d9Hsn(c) {
+  const g = {};
+  c.lines.forEach(l => { const k = hsnOf(PR(l.pid)) + '|' + l.gst; g[k] = (g[k] || 0) + l.tx; });
+  if (c.freight) { const fg = Math.max(5, ...c.lines.map(l => l.gst)); g['Freight|' + fg] = (g['Freight|' + fg] || 0) + c.freight; }
+  const rows = Object.entries(g).map(([k, base]) => { const [h, r] = k.split('|'), t = base * r / 100; return c.inter ? [h, inr(base), `${r}%`, inr(t)] : [h, inr(base), `${r / 2}% · ${inr(t / 2)}`, `${r / 2}% · ${inr(t / 2)}`, inr(t)]; });
+  const head = c.inter ? ['HSN', 'Taxable', 'IGST', 'Tax'] : ['HSN', 'Taxable', 'CGST', 'SGST', 'Tax'];
+  return `<span class="d9l" style="margin-top:2px">Tax by HSN · ${c.inter ? 'IGST (party outside UP)' : 'CGST + SGST (party in UP)'}</span><table class="d9tb sm"><thead><tr>${head.map((h, i) => `<th class="${i ? 'r' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((x, i) => `<td class="${i ? 'r' : ''}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+const d9Tot = (c, disc, label, extra = '') => `<div class="d9box f d9sum"><table>${pSum(c, disc).map(([a, x]) => `<tr><td>${a.replace(/ on ₹[\d,.]+/, '')}</td><td class="r">${x}</td></tr>`).join('')}</table><div class="d9gt"><span>${label}</span><b>${inr(c.total)}</b></div>${extra}</div>`;
+const d9Words = c => `<div class="d9words"><span class="d9l">Amount in words</span>${esc(inWords(c.total))}</div>`;
+const d9Bank = (h = 'Bank details') => d9Info(h, [['Bank', esc(FIRM.bankName)], ['A/c name', esc(FIRM.acName)], ['A/c no.', `<b>${esc(FIRM.acNo)}</b>`], ['IFSC', `<b>${esc(FIRM.ifsc)}</b>`], ['Branch', esc(FIRM.branch)]]);
+const d9Sign = (l = 'Authorised signatory') => `<div class="d9box d9sig"><span class="d9l">For AAIRASAFE</span><div class="d9sline">${l}</div></div>`;
+const d9Terms = t => `<div class="d9box"><span class="d9l">Terms</span><ol class="d9ol">${t.filter(Boolean).map(x => `<li>${x}</li>`).join('')}</ol></div>`;
+const d9Foot = l => `<div class="d9foot"><span>${l}</span><span>Computer-generated document · ${esc(FIRM.web)}</span></div>`;
+const d9Doc = (title, back, paper, note, extra) => { const d = docS(title, back, paper, note, extra); d.body = d.body.replace('<div class="paper">', '<div class="paper d9">'); return d; };
+const pos = b => `${esc(b.state || FIRM.state)} (${STC[b.state || FIRM.state] || '—'})`;
+
+/* tax invoice */
+R2(/^\/doc\/inv\/([^/]+)$/, k => {
+  const v = INVOICES.find(x => x.id === dec(k)) || INVOICES[0], b = B(v.b), c = invCalc(v);
+  return d9Doc(v.id.split('/').pop(), ['Invoices', '/a/inv'], `${d9Head('TAX INVOICE', 'Original for recipient')}
+  <div class="d9g c2">${d9Party('Bill to', b)}${d9Info('Invoice details', [['Invoice no.', `<b>${v.id}</b>`], ['Date', v.date + ' 2026'], ['Place of supply', pos(b)], ['Buyer PO', v.po && esc(v.po)], ['Order', v.order], ['Challan', v.dc], ['Proforma', v.pf], ['E-way bill', v.eway && esc(v.eway)], ['Transport', v.lr && esc(v.lr)], ['Reverse charge', 'No']], 'f')}</div>
+  ${d9Items(c)}
+  <div class="d9g c2w"><div>${d9Words(c)}${d9Hsn(c)}</div>${d9Tot(c, v.disc, 'Grand total')}</div>
+  <div class="d9g c3">${d9Bank()}${d9Terms(['Goods remain the property of AAIRASAFE till paid in full.', 'Pay only into the bank account on this invoice.', `Interest @18% p.a. after the due date.`, 'Subject to Lucknow jurisdiction.'])}${d9Sign()}</div>
+  ${d9Foot('Certified that the particulars given above are true and correct.')}`, ['Tax invoice', `GST tax invoice, A4: AAIRASAFE’s GSTIN and PAN, party with GSTIN and place of supply, HSN per product, tax by HSN (${c.inter ? 'IGST, party outside UP' : 'CGST + SGST, party in UP'}), amount in words, bank, terms, signature.`]);
+});
+
+/* proforma invoice: same look + what to pay now */
+R2(/^\/doc\/pi\/([^/]+)$/, k => {
+  const v = PF(dec(k)) || PROFORMAS[0], b = B(v.b), c = pfCalc(v), adv = pfAdvAmt(v);
+  const pay = adv ? `<div class="d9pay"><div><span>Advance to pay now</span><b>${inr(adv)}</b><small>${v.adv}% of ${inr(c.total)}</small></div><ol><li>Pay <b>${inr(adv)}</b> to AAIRASAFE, Axis Bank A/c <b>${esc(FIRM.acNo)}</b>, IFSC <b>${esc(FIRM.ifsc)}</b>.</li><li>Send the payment slip or UTR on WhatsApp.</li><li>Production starts. Tax invoice comes with the goods.</li></ol></div>`
+    : `<div class="d9pay"><div><span>Payment</span><b>${esc(v.pay)}</b></div><ol><li>Confirm this proforma or send your PO.</li><li>Production starts on confirmation.</li><li>Tax invoice comes with the goods.</li></ol></div>`;
+  return d9Doc(v.id.split('/').pop(), ['Proforma', '/a/pi'], `${d9Head('PROFORMA INVOICE', 'Not a tax invoice', 'g')}
+  <div class="d9g c2">${d9Party('Bill to', b)}${d9Info('Proforma details', [['Proforma no.', `<b>${v.id}</b>`], ['Date', v.date + ' 2026'], ['Valid till', esc(v.valid)], ['Place of supply', pos(b)], ['Quotation', v.q], ['Buyer PO', v.po && esc(v.po)], ['Order', v.o]], 'f')}</div>
+  ${pay}${d9Items(c)}
+  <div class="d9g c2w"><div>${d9Words(c)}${d9Hsn(c)}</div>${d9Tot(c, v.disc, 'Grand total', adv ? `<div class="d9adv"><span>Advance now · ${v.adv}%</span><b>${inr(adv)}</b></div><div class="d9adv m"><span>Balance before dispatch</span><b>${inr(c.total - adv)}</b></div>` : '')}</div>
+  <div class="d9g c3">${d9Bank('Pay to')}${d9Terms([esc(v.pay) + '.', 'Prices valid till ' + esc(v.valid) + '.', 'Tax invoice is issued at dispatch.', 'Subject to Lucknow jurisdiction.'])}${d9Sign()}</div>
+  ${d9Foot('Accepted by buyer: sign and send back, or reply OK on WhatsApp.')}`,
+  ['Proforma invoice', `A4 proforma in the same look as the tax invoice, marked “Not a tax invoice”. The orange box says in one line what to pay now and how. ${c.inter ? 'IGST, party outside UP.' : 'CGST + SGST, party in UP.'}`],
+  tbar('Proforma invoice', 'pfNext', v.id, v.st === 'Awaiting advance' ? 'Advance in' : 'Next', v.st === 'Awaiting advance' ? 'wallet' : 'chevR'));
+});
+
+/* quotation */
+function d9Quote(id) {
+  const q = QUOTES.find(x => x.id === id) || QUOTES[0], b = B(q.b), c = qtCalc(q), e = ENQS.find(x => x.q === q.id);
+  return d9Doc(q.id, ['Quotations', '/s/quotes'], `${d9Head('QUOTATION', 'Valid till ' + esc(q.valid))}
+  <div class="d9g c2">${d9Party('Quotation to', b)}${d9Info('Quotation details', [['Quotation no.', `<b>${q.id}</b>`], ['Date', q.date + ' 2026'], ['Valid till', esc(q.valid)], ['Your enquiry', e && `${e.id} · ${e.date}`], ['TDS', q.tp && q.tp + ' attached'], ['Payment', esc(q.pay)], ['Delivery', esc(q.del)]], 'f')}</div>
+  ${d9Items(c)}
+  <div class="d9g c2w"><div>${d9Words(c)}${d9Hsn(c)}</div>${d9Tot(c, q.disc, 'Total with GST')}</div>
+  <div class="d9pay n"><div><span>To order</span><b>Reply OK</b></div><ol><li>Reply OK on WhatsApp or send your PO.</li><li>We send a proforma invoice for the advance.</li><li>Need a sample first? Ask — we send one.</li></ol></div>
+  <div class="d9g c2">${d9Terms([`Payment: ${esc(q.pay)}.`, `Delivery: ${esc(q.del)}.`, c.freight ? '' : 'Freight extra, at actuals.', 'GST as shown; HSN per product.'])}${d9Sign()}</div>
+  ${d9Foot(`${esc(FIRM.phone)} · ${esc(FIRM.mail)}`)}`,
+  ['Quotation', `A4 quotation in the new look: many products, HSN, GST (${c.inter ? 'IGST, party outside UP' : 'CGST + SGST, party in UP'}), total in words, and a “to order” box. When the buyer accepts: proforma invoice or sales order.`],
+  q.st === 'Sent' ? tbar('Quotation', 'quoteWon', q.id, 'Accepted') : docFloat('Quotation ' + q.id));
+}
+
+/* delivery / job-work challan: size grid, big piece count */
+R2(/^\/doc\/dc\/([^/]+)$/, k => {
+  const d = CHALLANS.find(x => x.id === dec(k)) || CHALLANS[0], jw = d.type === 'jw', to = jw ? SUP(d.j) : B(d.b), o = d.order && ORD(d.order);
+  let tbl, strip;
+  if (jw) {
+    tbl = `<table class="d9tb"><thead><tr><th>#</th><th>Material</th><th class="r">Qty</th><th class="r">Unit</th></tr></thead><tbody>${d.mat.map((m, i) => `<tr><td>${i + 1}</td><td><b>${esc(m[0])}</b></td><td class="r">${num(m[1])}</td><td class="r">${m[2]}</td></tr>`).join('')}</tbody></table>`;
+    strip = [['Items', d.mat.length], ['Type', 'Returnable']];
+  } else {
+    const used = SIZES.filter(s => d.items.some(l => +l[2][s])), other = d.items.some(l => Object.keys(l[2]).some(s => !SIZES.includes(s) && +l[2][s])), pcs = d.items.reduce((a, l) => a + sumSz(l[2]), 0);
+    const oth = sz => Object.entries(sz).filter(([s, q]) => !SIZES.includes(s) && +q).reduce((a, [, q]) => a + +q, 0);
+    tbl = `<table class="d9tb"><thead><tr><th>#</th><th>Item</th>${used.map(s => `<th class="r">${s}</th>`).join('')}${other ? '<th class="r">Other</th>' : ''}<th class="r">Pcs</th></tr></thead><tbody>${d.items.map((l, i) => `<tr><td>${i + 1}</td><td><b>${esc(PR(l[0]).name)}</b><small>${esc(l[1])} · HSN ${hsnOf(PR(l[0]))}</small></td>${used.map(s => `<td class="r">${+l[2][s] || '—'}</td>`).join('')}${other ? `<td class="r">${oth(l[2]) || '—'}</td>` : ''}<td class="r"><b>${sumSz(l[2])}</b></td></tr>`).join('')}</tbody>
+    <tfoot><tr><td></td><td>Total</td>${used.map(s => `<td class="r">${d.items.reduce((a, l) => a + (+l[2][s] || 0), 0) || '—'}</td>`).join('')}${other ? `<td class="r">${d.items.reduce((a, l) => a + oth(l[2]), 0)}</td>` : ''}<td class="r">${pcs}</td></tr></tfoot></table>`;
+    strip = [['Total pieces', pcs], ['Items', d.items.length], ['Order', o ? o.id : '—']];
+  }
+  return d9Doc(d.id.split('/').pop(), ['Challans', '/s/dc'], `${d9Head(jw ? 'JOB WORK CHALLAN' : 'DELIVERY CHALLAN', jw ? 'Returnable' : 'Not a tax invoice', 'g')}
+  <div class="d9g c2">${d9Party(jw ? 'To job worker' : 'Deliver to', { ...to, addr: to.addr || to.city })}${d9Info('Challan details', [['Challan no.', `<b>${d.id}</b>`], ['Date', d.date + ' 2026'], ['Order', o && o.id], ['Buyer PO', o && o.po && esc(o.po)], ['Vehicle', d.vehicle && esc(d.vehicle)], ['Transporter', d.trans && esc(d.trans) + (d.lr ? ' · ' + esc(d.lr) : '')], ['E-way bill', d.eway && esc(d.eway)]], 'f')}</div>
+  <div class="d9strip">${strip.map(([a, x]) => `<div><span>${a}</span><b>${x}</b></div>`).join('')}</div>
+  ${tbl}
+  <div class="d9note">${jw ? 'Material sent for job work (stitching). To be returned to AAIRASAFE after processing, with this challan.' : 'Goods sent against the order above. Please count the pieces size-wise and sign below. Tax invoice follows.'}</div>
+  <div class="d9g c2"><div class="d9box d9sig"><span class="d9l">Received in good condition</span><div class="d9sline">Receiver’s name, sign &amp; stamp</div></div>${d9Sign()}</div>
+  ${d9Foot(jw ? 'Job-work challan under GST rule 55.' : 'Delivery challan under GST rule 55.')}`,
+  [jw ? 'Job-work challan' : 'Delivery challan', 'A4 challan in the new look: pieces by size in a grid (easy to count at the gate), total pieces, vehicle, transporter, LR, e-way bill, receiver’s sign.']);
+});
+
+/* order receipt, payment receipt, purchase order: same look */
+R2(/^\/doc\/order\/(SO-\d+)$/, id => {
+  const o = ORD(id) || ORDERS[0], b = B(o.b), c = ordCalc(o);
+  return d9Doc(o.id, ['Order', '/s/order/' + o.id], `${d9Head('ORDER RECEIPT', 'Not a tax invoice', 'g')}
+  <div class="d9g c2">${d9Party('Party', b)}${d9Info('Order details', [['Order no.', `<b>${o.id}</b>`], ['Date', o.date + ' 2026'], ['Delivery by', o.due], ['Buyer PO', o.po && esc(o.po)], ['Taken by', ST(o.by || 'hu').name.split(' (')[0]]], 'f')}</div>
+  ${d9Items(c)}
+  <div class="d9g c2w"><div>${d9Words(c)}${o.note ? `<div class="d9note">Note: ${esc(o.note)}</div>` : ''}</div>${d9Tot(c, 0, 'Order total')}</div>
+  <div class="d9g c2">${d9Terms(['This confirms your order. It is not a tax invoice.', 'Tax invoice and challan come with the goods.'])}${d9Sign()}</div>
+  ${d9Foot('Thank you for your order.')}`, ['Order receipt', 'Sent to the party on WhatsApp right after the order is placed. Same look as the invoice.']);
+});
+R2(/^\/doc\/rc\/([\w-]+)$/, id => {
+  const p = PAYMENTS.find(x => x.id === id) || PAYMENTS[0], b = B(p.b);
+  return d9Doc(p.id, ['Payments', '/a/rc'], `${d9Head('PAYMENT RECEIPT', 'Thank you')}
+  <div class="d9g c2">${d9Party('Received from', b)}${d9Info('Receipt details', [['Receipt no.', `<b>${p.id}</b>`], ['Date', p.date + ' 2026'], ['Mode', p.mode], ['Reference', p.ref && esc(p.ref)], ['Against invoice', p.inv]], 'f')}</div>
+  <div class="d9big"><span>Amount received</span><b>${inr(p.amt)}</b><em>${esc(inWords(p.amt))}</em></div>
+  <div class="d9strip"><div><span>Balance after this payment</span><b>${inr(b.bal)}</b></div></div>
+  <div class="d9g c2"><div></div>${d9Sign()}</div>
+  ${d9Foot('Receipt is valid subject to realisation of the payment.')}`, ['Payment receipt', 'Receipt for the party: amount in figures and words, mode, reference, invoice and balance after.']);
+});
+R2(/^\/doc\/po\/(PO-\d+)$/, id => {
+  const p = POS.find(x => x.id === id) || POS[0], s = SUP(p.sup);
+  return d9Doc(p.id, ['PO', '/p/po/' + p.id], `${d9Head('PURCHASE ORDER', 'Approved')}
+  <div class="d9g c2">${d9Party('To supplier', { ...s, addr: s.addr || s.city })}${d9Info('PO details', [['PO no.', `<b>${p.id}</b>`], ['Date', p.date + ' 2026'], ['Deliver to', 'AAIRASAFE, ' + esc(FIRM.addr)], ['Approved by', 'Hussain']], 'f')}</div>
+  <table class="d9tb"><thead><tr><th>#</th><th>Item</th><th>Colour</th><th class="r">Qty</th></tr></thead><tbody>${p.items.map(([k, q], i) => `<tr><td>${i + 1}</td><td><b>${esc(SKS(k).name)}</b>${SKS(k).comp ? `<small>${esc(SKS(k).comp)}</small>` : ''}</td><td>${SKS(k).colName || '—'}</td><td class="r">${num(q)} ${SKS(k).unit}</td></tr>`).join('')}</tbody></table>
+  ${p.note ? `<div class="d9note">Note: ${esc(p.note)}</div>` : ''}
+  <div class="d9g c2">${d9Terms(['Rates as agreed.', 'Send the lot’s test certificate and shade card with the goods.', 'Bill to AAIRASAFE, GSTIN ' + esc(FIRM.gst) + '.'])}${d9Sign()}</div>
+  ${d9Foot('Please quote this PO number on your invoice and challan.')}`, ['Purchase order', 'Quantity only, like EHN One. Goes to the supplier on WhatsApp after approval.']);
+});
+
+/* ================= v9 store: easy — select, get sample, place order ================= */
+const STEPS3 = (cls = '') => `<div class="steps3 ${cls}"><div><i>1</i><b>Select</b><span>Pick a garment</span></div><div><i>2</i><b>Get sample</b><span>Check it in hand</span></div><div><i>3</i><b>Place order</b><span>We make &amp; deliver</span></div></div>`;
+R2(/^\/login$/, () => ({
+  noNav: true, noTabs: true, cls: 'white', title: 'Welcome',
+  note: ['Start', 'The first screen has two doors. Buyers and dealers tap “Enter the store”: select a garment, get a sample, place the order — no account. The AAIRASAFE team taps “Sign in”.'],
+  body: `<div class="welcome"><img class="mlogo" src="assets/logo-h.png" alt="AAIRASAFE"><p>Protective garments</p>
+  <div class="wpics">${['cov-or', 'set-e3', 'jk-yl'].map(x => `<span><img src="assets/p/${x}.jpg" alt=""></span>`).join('')}</div>
+  ${STEPS3('w')}
+  <div class="wbtns"><div class="wbtn p" data-go="/shop"><span class="wic">${ic('bag')}</span><div><b>Enter the store</b><small>Select · get a sample · place order</small></div>${ic('chevR', 'chev')}</div>
+  <div class="wbtn" data-go="/signin"><span class="wic">${ic('lock')}</span><div><b>Sign in</b><small>For AAIRASAFE team</small></div>${ic('chevR', 'chev')}</div></div>
+  <div class="wfoot">${FIRM.phone} · ${FIRM.web}</div></div>`,
+}));
+R2(/^\/shop$/, () => {
+  const q = (S.shopQ || '').trim().toLowerCase(), vis = shopVis(), gs = GROUPS.filter(g => vis.some(p => p.grp === g.id));
+  if (!S.shopG || (S.shopG !== 'all' && !gs.some(g => g.id === S.shopG))) S.shopG = 'all';
+  const res = q ? vis.filter(p => `${p.name} ${p.spec} ${GR(p.grp).name} ${typeName(p.type)}`.toLowerCase().includes(q)) : null;
+  const list = vis.filter(p => S.shopG === 'all' || p.grp === S.shopG).sort((a, b) => (b.hot || 0) - (a.hot || 0));
+  return {
+    title: 'Store', noTabs: true, cls: 'shop', back: ['Welcome', '/login'],
+    note: ['Store', `What buyers and dealers see: all ${vis.length} products Hussain manages in Products (anything added there with “Show to buyers” on shows here at once). Three easy steps: select, get a sample, place order. No prices — AAIRASAFE quotes.`],
+    body: `${STEPS3()}<label class="search">${ic('search')}<input id="shop-q" data-sq="1" placeholder="Search: arc 12 cal, coverall, molten…" value="${esc(S.shopQ || '')}" autocomplete="off"></label>
+    ${res ? `<div class="sec-h">${res.length} result${res.length === 1 ? '' : 's'}</div>${pgrid(res)}` : `
+    <div class="sec-h">Most ordered</div><div class="hscroll">${vis.filter(p => p.hot).map(pcard).join('')}</div>
+    <div class="sec-h">All products · ${vis.length}</div>
+    <div class="chips" style="flex-wrap:nowrap;overflow-x:auto;padding:0 16px 10px">${[['all', 'All']].concat(gs.map(g => [g.id, g.short || g.name])).map(([k, l]) => `<button class="chip ${S.shopG === k ? 'on' : ''}" data-act="shopG" data-v="${k}">${esc(l)}</button>`).join('')}</div>
+    ${pgrid(list)}`}
+    ${shopHelp()}<div class="sec-f" style="text-align:center;padding:6px 30px 40px">${FIRM.mail} · ${FIRM.web}</div>`,
+  };
+});
+R2(/^\/shop\/p\/([\w-]+)$/, id => {
+  const p = PR(id) || PRODUCTS[0];
+  return {
+    title: p.name, back: ['Store', '/shop'], noTabs: true, large: false,
+    note: ['Store · product', 'Photo or drawing, what it is, colour, sizes and the standards it is made to. Two big buttons: Get sample (one piece to check) and Place order (quantity and sizes). WhatsApp opens a chat. No prices — AAIRASAFE quotes.'],
+    body: `<div class="card pbig">${prodBig(p)}</div>
+    <div class="edh"><h2>${esc(p.name)}</h2><div>${esc(p.spec)}</div></div>
+    ${STEPS3('sm')}
+    ${group([row({ t: 'Category', v: esc(GR(p.grp).name) }), row({ t: 'Type', v: typeName(p.type) }), row({ t: 'Colour', v: esc(p.colName || 'On request') + ' · others on request' }), row({ t: 'Sizes', v: sizeText(p.type) }), row({ t: 'Minimum order', v: '25 pcs' }), row({ t: 'Sample', v: '1 piece · 3–5 days' })])}
+    ${(p.stds || []).length ? group(p.stds.map(([s, l]) => row({ t: s, s: STDS[s] ? STDS[s][1].split(' (')[0] : '', v: esc(l) })), 'Made to', 'Test reports are shared with the quotation.') : ''}
+    <div style="height:110px"></div>`,
+    float: `<div class="shopbar s3"><button class="btn w" data-act="shopWa" aria-label="WhatsApp">${ic('msg')}</button><button class="btn w" data-go="/shop/ask/${p.id}?k=sample">Get sample</button><button class="btn p" data-go="/shop/ask/${p.id}?k=order">Place order</button></div>`,
+  };
+});
+R2(/^\/shop\/ask\/([\w-]+)$/, id => {
+  const p = PR(id), k = Q.get('k') || 'ask'; if (FRESH) S.shopKind = S.shopKind || 'Direct buyer';
+  S.askK = k;
+  const T = { sample: ['Get a sample', 'Send sample request', 'Where to send it, colour and size you want…'], order: ['Place order', 'Send order', 'Colour, logo, sizes (S–3XL), need by…'], ask: ['Send enquiry', 'Send enquiry', p ? 'Colour, logo, sizes, need by…' : 'What do you need? Garment, quantity, colour, standard…'] }[k] || [];
+  return {
+    title: T[0], back: ['Back', p ? '/shop/p/' + id : '/shop'], noTabs: true, large: false,
+    note: ['Buyer app · ' + T[0].toLowerCase(), 'Short form, no account. Sending makes a New enquiry (source: App, marked Sample or Order) and an alert for Hussain.'],
+    body: `${p ? `<div class="card" style="display:flex;gap:12px;align-items:center">${thumb(p.id)}<div><b>${esc(p.name)}</b><div style="color:var(--l2);font-size:14px">${esc(p.spec)}</div></div></div>` : ''}
+    <div class="sec-h">I am a</div>${seg('shopKind', [['Direct buyer', 'Direct buyer'], ['Dealer', 'Dealer']])}
+    ${group([`<div class="row"><span class="lbl">Company</span><input id="sa-co" placeholder="Company name"></div>`, `<div class="row"><span class="lbl">Your name</span><input id="sa-who"></div>`, `<div class="row"><span class="lbl">Phone</span><input id="sa-ph" inputmode="tel" placeholder="10-digit mobile"></div>`, `<div class="row"><span class="lbl">City</span><input id="sa-city"></div>`])}
+    ${group([k === 'sample' ? `<div class="row"><span class="lbl">Sample</span><input id="sa-qty" value="1" inputmode="numeric"></div>` : `<div class="row"><span class="lbl">Quantity</span><input id="sa-qty" inputmode="numeric" placeholder="e.g. 100 pcs"></div>`, `<div class="row col"><textarea id="sa-msg" placeholder="${T[2]}"></textarea></div>`], k === 'sample' ? 'Your sample' : 'What you need')}
+    <div class="btns"><button class="btn p" data-act="shopSend" data-p="${p ? p.id : ''}">${T[1]}</button></div><div class="sec-f" style="text-align:center">${k === 'sample' ? 'AAIRASAFE will call to confirm the address. Sample reaches you in 3–5 days.' : 'AAIRASAFE will call you within one working day.'}</div><div style="height:30px"></div>`,
+  };
+});
+ACT.shopSend = (old => a => {
+  const n = ENQS.length; old(a);
+  if (ENQS.length > n && S.askK && S.askK !== 'ask') { const e = ENQS[0], lab = S.askK === 'sample' ? 'Sample request' : 'Order'; e.t = `${lab}: ${e.t}`; e.kind = S.askK; if (ALERTS[0]) ALERTS[0].t = ALERTS[0].t.replace('New enquiry from app', lab === 'Order' ? 'New order from app' : 'Sample request from app'); }
+})(ACT.shopSend);
+ACT.shopG = a => { S.shopG = a.dataset.v; refresh(); };
+R2(/^\/shop\/sent$/, () => {
+  const e = EQ(Q.get('e')) || ENQS[0], b = B(e.b), k = e.kind;
+  return {
+    title: 'Sent', noTabs: true, noNav: true,
+    note: ['Buyer app · sent', 'The buyer sees this. In Hussain’s app it is already under Enquiries → New, with an alert.'],
+    body: `<div class="sent"><span>${ic('check')}</span><h2>${k === 'sample' ? 'Sample request sent' : k === 'order' ? 'Order sent' : 'Enquiry sent'}</h2><p>Thank you${b.who ? ', ' + esc(b.who.split(',')[0]) : ''}. AAIRASAFE will call you on ${esc(b.phone)} within one working day${k === 'sample' ? ' to confirm where to send the sample' : k === 'order' ? ' with the quotation and proforma' : ''}.</p>
+    <div class="btns" style="width:100%"><button class="btn p" data-go="/shop">See more products</button><button class="btn w" data-go="/s/enq/${e.id}">Mockup: see it in Hussain’s app</button></div></div>`,
+  };
 });
 
 INDEX.splice(0, INDEX.length,

@@ -381,10 +381,10 @@ const aiCard = (go = '/tp/new') => `<div class="aicard" data-go="${go}"><div cla
 route(/^\/login$/, () => ({
   noNav: true, noTabs: true, cls: 'white', title: 'Welcome',
   note: ['Start', 'The first screen of the app has two doors. Buyers and dealers tap “Enter the store”: all products, no prices, send an enquiry, call or WhatsApp — no account. AAIRASAFE staff tap “Sign in”.'],
-  body: `<div class="welcome"><img class="mlogo" src="assets/logo-h.png" alt="AAIRASAFE"><p>Protective garments · made in Lucknow</p>
+  body: `<div class="welcome"><img class="mlogo" src="assets/logo-h.png" alt="AAIRASAFE"><p>Protective garments</p>
   <div class="wpics">${['cov-or', 'set-e3', 'jk-yl'].map(x => `<span><img src="assets/p/${x}.jpg" alt=""></span>`).join('')}</div>
   <div class="wbtns"><div class="wbtn p" data-go="/shop"><span class="wic">${ic('bag')}</span><div><b>Enter the store</b><small>All products · send an enquiry · no account needed</small></div>${ic('chevR', 'chev')}</div>
-  <div class="wbtn" data-go="/signin"><span class="wic">${ic('lock')}</span><div><b>Sign in</b><small>For AAIRASAFE staff</small></div>${ic('chevR', 'chev')}</div></div>
+  <div class="wbtn" data-go="/signin"><span class="wic">${ic('lock')}</span><div><b>Sign in</b><small>For AAIRASAFE team</small></div>${ic('chevR', 'chev')}</div></div>
   <div class="wfoot">${FIRM.phone} · ${FIRM.web}</div></div>`,
 }));
 route(/^\/signin$/, () => ({
@@ -392,7 +392,7 @@ route(/^\/signin$/, () => ({
   note: ['Sign in', 'Staff sign in with the user ID and password Hussain gives them (Me → Users). After the first time, Face ID or fingerprint opens the app. When someone leaves, Hussain signs that phone out from his own.'],
   body: `<div class="login"><img class="mlogo" src="assets/logo-h.png" alt="AAIRASAFE"><p>Staff sign in</p>
   ${group([`<div class="row"><span class="lbl">User ID</span><input value="91318 32039" inputmode="tel"></div>`, `<div class="row"><span class="lbl">Password</span><input type="password" value="as@2741"></div>`])}
-  <div class="sec-f" style="width:100%">ID and password are given by AAIRASAFE. Forgot? Ask Hussain.</div>
+  <div class="sec-f" style="width:100%">ID and password are given to the AAIRASAFE team. Forgot? Ask Hussain.</div>
   <div class="btns"><button class="btn p" data-act="login">Sign in</button><button class="btn w" data-act="bio">${ic('faceid')}Use ${BIO}</button></div></div>`,
 }));
 
