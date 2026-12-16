@@ -81,41 +81,39 @@ function pickSheet() {
 }
 
 /* ---------- Home ---------- */
-const QK = [['bag', 'Take order', '/s/order/new'], ['truck', 'Challan', '/s/dc/new'], ['receipt', 'Tax invoice', '/a/inv/new'], ['wallet', 'Payment in', '/a/rc/new'], ['spark', 'AI TDS', '/tp/new'], ['mail', 'Enquiry', '/s/enq/new'], ['pkg', 'Purchase order', '/p/po/new'], ['book', 'Expense', '/a/exp?add=1']];
+const QK = [['bag', 'Take order', '/s/order/new'], ['truck', 'Challan', '/s/dc/new'], ['receipt', 'Tax invoice', '/a/inv/new'], ['wallet', 'Payment in', '/a/rc/new'], ['spark', 'AI TDS', '/tp/new'], ['file', 'Purchase order', '/p/po/new']];
 MODS.splice(0, MODS.length,
-  { go: '/s', name: 'Sales', icon: 'store', cls: 'c-navy', sub: () => `${openSO()} open orders` },
-  { go: '/p', name: 'Production', icon: 'factory', cls: 'c-orange', sub: () => `${floorN()} on floor` },
+  { go: '/s', name: 'Sales', icon: 'store', cls: 'c-blue', sub: () => `${openSO()} open orders` },
+  { go: '/p', name: 'Production', icon: 'factory', cls: 'c-orange', sub: () => `${floorN()} on the floor` },
   { go: '/a', name: 'Accounts', icon: 'rupee', cls: 'c-green', sub: () => `${inrS(recv())} to receive` },
+  { go: '/tp', name: 'AI Studio', icon: 'spark', cls: 'c-ai', sub: () => 'TDS & tech packs' },
   { go: '/c', name: 'Test Reports', icon: 'award', cls: 'c-teal', sub: () => `${REPORTS.length} on file` },
-  { go: '/s/prices', name: 'Products', icon: 'tag', cls: 'c-red', sub: () => `${PRODUCTS.length}` },
-  { go: '/docs', name: 'Documents', icon: 'file', cls: 'c-gray', sub: () => '' });
+  { go: '/s/prices', name: 'Products', icon: 'tag', cls: 'c-red', sub: () => `${PRODUCTS.length} products` });
+const g2 = (rows, h, f) => rows.length ? group(rows, h, f) : '';
 R2(/^\/$/, () => {
-  const tile = (c, icon, n, l, g) => `<div class="rtile" data-go="${g}"><span class="ri" style="background:${c}">${ic(icon)}</span><b>${n}</b><span>${l}</span></div>`;
-  const att = [poWait() ? row({ icon: 'pkg', cls: 'c-orange', t: 'Purchase order to approve', s: POS.filter(p => p.st === 'Awaiting approval').map(p => `${p.id} · ${SUP(p.sup).name}`).join(', '), v: poWait(), go: '/p/po' }) : '', ORDERS.some(o => o.stage === 'packed') ? row({ icon: 'truck', cls: 'c-blue', t: 'Packed · ready to dispatch', v: ORDERS.filter(o => o.stage === 'packed').length, go: '/p' }) : '', lowN() + fgLow() ? row({ icon: 'alert', cls: 'c-red', t: 'Low stock', s: `${lowN()} fabric & trims · ${fgLow()} finished goods`, v: lowN() + fgLow(), go: '/low' }) : ''].filter(Boolean);
+  const att = (c, icon, n, l, g) => `<div class="att" data-go="${g}"><span class="ai bg-${c}">${ic(icon)}</span><div><b>${n}</b><span>${l}</span></div></div>`;
   return {
     noNav: true, tab: 'home', title: 'Home', cls: 'homea',
-    note: ['Home', 'Same daily screen as EHN One: what needs Hussain today, the make-anything grid (order, challan, tax invoice, payment, AI TDS, enquiry, purchase order, expense), things waiting for approval, then every part of the business.'],
-    body: `<div class="hhead"><div class="hh-top"><img class="hh-logo" src="assets/logo-h.png" alt="AAIRASAFE"><span data-go="/me">${meAv()}</span></div><div class="date">Wednesday, 16 December</div><h1>Good morning, Hussain</h1></div>
-    <div class="rtiles">${tile('#0A84FF', 'bag', openSO(), 'Open orders', '/s/orders')}${tile('#AF52DE', 'spark', draftN(), 'AI drafts', '/tp?f=Draft')}${tile('#FF9500', 'factory', floorN(), 'On the floor', '/p')}${tile('#34C759', 'rupee', inrS(recv()), 'To receive', '/a/due')}</div>
-    <div class="sec-h">Make</div><div class="quick q4">${QK.map(([i, l, g]) => `<div class="qa" data-go="${g}"><span>${ic(i)}</span><span>${l}</span></div>`).join('')}</div>
-    ${att.length ? group(att, 'Needs you') : ''}
-    ${aiCard('/tp/new')}
-    ${group(MODS.map(m => row({ icon: m.icon, cls: m.cls, t: m.name, v: m.sub(), go: m.go })), 'Business')}`,
+    note: ['Home', 'Same daily screen as EHN One: the AAIRASAFE photo with the logo and Hussain’s photo, cards for what needs action today (low stock, purchase orders to approve, open orders, money to receive, AI drafts), the six parts of the business, and quick shortcuts to make an order, challan, tax invoice, payment, AI TDS or purchase order.'],
+    body: `<div class="hero-photo" data-go="/s/prices"><img src="assets/hero.jpg" alt="AAIRASAFE protective wear"><div class="hp-top"><span class="hp-logo"><img src="assets/logo-h.png" alt="AAIRASAFE"></span><span data-go="/me">${meAv()}</span></div><div class="hp-cap"><small>Lucknow</small>Protective clothing</div></div>
+    <div class="home-h"><div class="date">Wednesday, 16 December</div><h1>Good morning, Hussain</h1></div>
+    <div class="hs">${att('r', 'alert', lowN() + fgLow(), 'Low stock', '/low')}${att('o', 'clock', poWait(), 'To approve', '/p/po')}${att('b', 'bag', openSO(), 'Open orders', '/s/orders')}${att('y', 'book', inrS(recv()), 'To receive', '/a/due')}${att('p', 'spark', draftN(), 'AI drafts', '/tp?f=Draft')}</div>
+    <div class="mods">${MODS.map(m => `<div class="mod" data-go="${m.go}"><span class="ico md ${m.cls}">${ic(m.icon)}</span><div><b>${m.name}</b><small>${m.sub()}</small></div></div>`).join('')}</div>
+    <div class="sec-h2">Quick</div><div class="quick g3">${QK.map(([i, l, g]) => `<div class="qa" data-go="${g}"><span>${ic(i)}</span><span>${l}</span></div>`).join('')}</div>`,
   };
 });
 
 /* ---------- Sales ---------- */
-R2(/^\/s$/, () => ({
-  title: 'Sales', back: ['Home', '/'], tab: 'home',
-  note: ['Sales', 'Like EHN One: take an order at the party, share the order receipt, send it to the floor, make the delivery challan and tax invoice. Plus the B2B side: enquiries, AI tech pack, quotations.'],
-  body: `<div class="funnel" style="grid-template-columns:repeat(4,1fr)">${['New', 'Quoted', 'Won', 'Lost'].map(s => `<div data-go="/s/enq?t=${s}"><b>${ENQS.filter(e => e.st === s).length}</b><span>${s} enquiries</span></div>`).join('')}</div>
-  <div class="btns two"><button class="btn p" data-go="/s/order/new">${ic('bag')}Take order</button><button class="btn s" data-go="/s/visits">${ic('pin')}Visits</button></div>
-  ${group(ENQS.filter(e => e.st === 'New').map(enqRow), 'New enquiries')}
-  ${group([row({ icon: 'bag', cls: 'c-navy', t: 'Sales orders', v: openSO() + ' open', go: '/s/orders' }), row({ icon: 'truck', cls: 'c-blue', t: 'Delivery challans', v: CHALLANS.length, go: '/s/dc' }), row({ icon: 'receipt', cls: 'c-green', t: 'Tax invoices', v: INVOICES.length, go: '/a/inv' })], 'Orders & dispatch')}
-  ${group([row({ icon: 'mail', cls: 'c-indigo', t: 'Enquiries (LMS)', v: ENQS.length, go: '/s/enq' }), row({ icon: 'rupee', cls: 'c-orange', t: 'Quotations', v: QUOTES.length, go: '/s/quotes' }), row({ icon: 'spark', cls: 'c-ai', t: 'Tech packs', v: TECHPACKS.length, go: '/tp' })], 'Leads')}
-  ${group([row({ icon: 'building', cls: 'c-teal', t: 'Parties', v: BUYERS.length, go: '/s/buyers' }), row({ icon: 'pin', cls: 'c-pink', t: 'Visits & beat', v: BUYERS.filter(b => b.next === TODAY).length + ' today', go: '/s/visits' }), row({ icon: 'chart', cls: 'c-purple', t: 'Daily sales report', go: '/s/dpr' })], 'Field')}
-  ${group([row({ icon: 'tag', cls: 'c-red', t: 'Products', v: PRODUCTS.length, go: '/s/prices' }), row({ icon: 'table', cls: 'c-brown', t: 'Price lists', v: PTYPES.length, go: '/me/prices' })], 'Catalogue')}`,
-}));
+R2(/^\/s$/, () => {
+  const tdy = BUYERS.filter(b => b.next === TODAY);
+  return {
+    title: 'Sales', back: ['Home', '/'], tab: 'home',
+    note: ['Sales', 'Like EHN One: take an order at the party, share the order receipt, send it to the floor, make the delivery challan and tax invoice. Plus the B2B side: enquiries, AI tech pack, quotations. Below: new enquiries and today’s visits.'],
+    body: `<div class="grid">${appI('/s/order/new', 'bag', 'c-blue', 'Take order')}${appI('/s/orders', 'checksq', 'c-green', 'Sales orders', ORDERS.filter(o => o.stage === 'new').length)}${appI('/s/dc', 'truck', 'c-teal', 'Delivery challan')}${appI('/a/inv', 'receipt', 'c-orange', 'Tax invoice')}${appI('/s/buyers', 'users', 'c-indigo', 'Parties')}${appI('/s/enq', 'mail', 'c-pink', 'Enquiries', newEnq())}${appI('/s/quotes', 'rupee', 'c-yellow', 'Quotations')}${appI('/tp', 'spark', 'c-ai', 'Tech packs')}${appI('/s/visits', 'pin', 'c-red', 'Visits & beat')}${appI('/s/dpr', 'chart', 'c-purple', 'Daily sales report')}${appI('/s/prices', 'tag', 'c-brown', 'Products')}${appI('/me/prices', 'table', 'c-gray', 'Price lists')}</div>
+    ${g2(ENQS.filter(e => e.st === 'New').map(enqRow), 'New enquiries')}
+    ${g2(tdy.map(b => row({ lead: tl(buySig(b)), ind: 44, t: b.name, s: `${b.kind} · ${b.city}${b.sm ? ' · ' + ST(b.sm).name.split(' (')[0] : ''}`, v: b.bal ? inrS(b.bal) : '', go: '/s/buyer/' + b.id })), 'Visits today')}`,
+  };
+});
 R2(/^\/s\/buyers$/, () => {
   const q = (S.pq || '').toLowerCase(), list = BUYERS.filter(b => (S.pType === 'all' || b.kind === S.pType) && (!q || (b.name + b.city + b.who).toLowerCase().includes(q)));
   return {
@@ -278,13 +276,14 @@ R2(/^\/s\/dpr$/, () => {
 /* ---------- Accounts ---------- */
 R2(/^\/a$/, () => {
   if (Q.get('pay') && FRESH) setTimeout(() => navR('/a/rc/new'), 50);
+  const od = BUYERS.filter(b => buySig(b) === 'r' && b.bal).length;
   return {
     title: 'Accounts', back: ['Home', '/'], tab: 'home',
     note: ['Accounts', 'Everything from EHN One’s accounting: GST tax invoices, payment receipts, udhari, party ledgers, purchases, supplier payments, expenses, GST summary, reports and the documents folder.'],
-    body: `<div class="kv"><div data-go="/a/due" style="cursor:pointer"><b>${inrS(recv())}</b><span>To receive</span></div><div data-go="/a/pay" style="cursor:pointer"><b>${inrS(toPay())}</b><span>To pay</span></div><div><b>${inrS(salesMonth())}</b><span>Sales · Dec</span></div></div>
-    <div class="card" style="margin-top:12px;padding:16px 0 6px"><div class="grid" style="padding-top:0">${appI('/a/inv', 'receipt', 'c-green', 'Tax invoice')}${appI('/a/rc', 'wallet', 'c-teal', 'Payment in')}${appI('/a/due', 'book', 'c-red', 'Udhari', BUYERS.filter(b => buySig(b) === 'r' && b.bal).length || '')}${appI('/a/pur', 'bag', 'c-orange', 'Purchases')}${appI('/a/pay', 'rupee', 'c-purple', 'Pay suppliers')}${appI('/a/exp', 'clip', 'c-brown', 'Expenses')}${appI('/a/gst', 'table', 'c-indigo', 'GST')}${appI('/a/reports', 'chart', 'c-blue', 'Reports')}${appI('/docs', 'file', 'c-gray', 'Documents')}</div></div>
-    ${group(INVOICES.slice(0, 4).map(invRow), 'Latest invoices')}
-    ${group(PAYMENTS.slice(0, 3).map(rcRow), 'Latest payments')}`,
+    body: `<div class="bigcard" data-go="/a/due"><div class="k">UDHARI · TO RECEIVE</div><div class="big-num">${inr(recv())}</div><div class="s">${od} part${od === 1 ? 'y' : 'ies'} overdue</div><div class="two"><div data-go="/a/pay"><b>${inrS(toPay())}</b><span>To pay suppliers</span></div><div data-go="/a/reports"><b>${inrS(salesMonth())}</b><span>Sales this month</span></div></div></div>
+    <div class="grid" style="padding-top:18px">${appI('/a/inv', 'receipt', 'c-orange', 'Tax invoice')}${appI('/a/rc', 'wallet', 'c-green', 'Payment in')}${appI('/a/due', 'book', 'c-yellow', 'Udhari', od || '')}${appI('/a/pur', 'bag', 'c-teal', 'Purchases')}${appI('/a/pay', 'rupee', 'c-purple', 'Pay suppliers')}${appI('/a/exp', 'clip', 'c-brown', 'Expenses')}${appI('/a/gst', 'table', 'c-indigo', 'GST')}${appI('/a/reports', 'chart', 'c-blue', 'Reports')}${appI('/docs', 'file', 'c-gray', 'Documents')}</div>
+    ${g2(INVOICES.slice(0, 4).map(invRow), 'Latest invoices')}
+    ${g2(PAYMENTS.slice(0, 3).map(rcRow), 'Latest payments')}`,
   };
 });
 R2(/^\/a\/inv$/, () => {
@@ -452,15 +451,12 @@ R2(/^\/docs\/(\w+)$/, k => {
 
 /* ---------- Production ---------- */
 R2(/^\/p$/, () => {
-  const sig = STOCK.map(stockSig), c = s => sig.filter(x => x === s).length, F = ['fabric', 'cut', 'stitch', 'tape', 'qc'];
+  const F = ['fabric', 'cut', 'stitch', 'tape', 'qc'];
   return {
     title: 'Production', back: ['Home', '/'], tab: 'home',
-    note: ['Production', 'New orders to start, orders on the floor stage by stage, packed orders ready to dispatch. Below: fabric & trims, purchase orders with approval, finished goods, daily production, job work and suppliers.'],
-    body: `<div class="kv"><div><b>${ORDERS.filter(o => o.stage === 'new').length}</b><span>To start</span></div><div><b>${floorN()}</b><span>On the floor</span></div><div><b>${ORDERS.filter(o => o.stage === 'packed').length}</b><span>Packed</span></div></div>
-    ${poWait() || lowN() ? group([poWait() ? row({ icon: 'pkg', cls: 'c-orange', t: 'Purchase order to approve', v: poWait(), go: '/p/po' }) : '', lowN() + fgLow() ? row({ icon: 'alert', cls: 'c-red', t: 'Low stock', v: lowN() + fgLow(), go: '/low' }) : ''].filter(Boolean)) : ''}
-    ${group(ORDERS.filter(o => o.stage === 'new').map(ordRow), 'New orders · to start')}${group(ORDERS.filter(o => F.includes(o.stage)).map(ordRow), 'On the floor')}${group(ORDERS.filter(o => o.stage === 'packed').map(ordRow), 'Packed · ready to dispatch')}
-    ${group([row({ icon: 'layers', cls: 'c-teal', t: 'Fabric & trims', v: c('r') ? `${c('r')} low` : '', go: '/p/stock' }), row({ icon: 'pkg', cls: 'c-brown', t: 'Purchase orders', v: poWait() ? `${poWait()} to approve` : POS.length, go: '/p/po' }), row({ icon: 'box', cls: 'c-orange', t: 'Finished goods', v: FG.reduce((a, f) => a + sumSz(f[2]), 0) + ' pcs', go: '/p/fg' }), row({ icon: 'chart', cls: 'c-purple', t: 'Daily production', v: DAILY.filter(d => d.date === TODAY).reduce((a, d) => a + d.pcs, 0) + ' today', go: '/p/daily' }), row({ icon: 'clip', cls: 'c-indigo', t: 'Job work', v: CHALLANS.filter(x => x.type === 'jw' && x.st !== 'Returned').length + ' out', go: '/s/dc?t=jw' }), row({ icon: 'building', cls: 'c-gray', t: 'Suppliers & job workers', v: SUPPLIERS.length, go: '/p/sup' })], 'Factory')}
-    ${group([row({ icon: 'spark', cls: 'c-ai', t: 'Tech packs', go: '/tp' }), row({ icon: 'award', cls: 'c-red', t: 'Test reports', go: '/c' })])}`,
+    note: ['Production', 'Like EHN One: fabric & trims, purchase orders with approval, finished goods, daily production, low stock, job work and suppliers in one grid. Below: new orders to start, orders on the floor stage by stage, and packed orders ready to dispatch.'],
+    body: `<div class="grid">${appI('/p/stock', 'layers', 'c-teal', 'Fabric & trims')}${appI('/p/po', 'file', 'c-brown', 'Purchase orders', poWait())}${appI('/p/fg', 'pkg', 'c-green', 'Finished goods')}${appI('/p/daily', 'chart', 'c-purple', 'Daily production')}${appI('/low', 'alert', 'c-red', 'Low stock', lowN() + fgLow())}${appI('/s/dc?t=jw', 'clip', 'c-indigo', 'Job work challan')}${appI('/p/sup', 'building', 'c-gray', 'Suppliers')}${appI('/tp', 'spark', 'c-ai', 'Tech packs')}${appI('/c', 'award', 'c-orange', 'Test reports')}</div>
+    ${g2(ORDERS.filter(o => o.stage === 'new').map(ordRow), 'New orders · to start')}${g2(ORDERS.filter(o => F.includes(o.stage)).map(ordRow), 'On the floor')}${g2(ORDERS.filter(o => o.stage === 'packed').map(ordRow), 'Packed · ready to dispatch')}`,
   };
 });
 R2(/^\/p\/po$/, () => {
