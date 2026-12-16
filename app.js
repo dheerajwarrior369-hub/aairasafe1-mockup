@@ -313,14 +313,14 @@ window.addEventListener('hashchange', go);
 
 /* ================= screens ================= */
 const MODS = [
-  { go: '/s', name: 'Sales', icon: 'store', cls: 'c-navy', sub: () => `${newEnq()} new enquiries` },
-  { go: '/p', name: 'Production', icon: 'factory', cls: 'c-orange', sub: () => `${floorN()} orders on floor` },
-  { go: '/a', name: 'Money', icon: 'rupee', cls: 'c-green', sub: () => `${inrS(recv())} to receive` },
-  { go: '/c', name: 'Test Reports', icon: 'award', cls: 'c-red', sub: () => `${REPORTS.length} on file` },
+  { go: '/s', name: 'Sales', icon: 'store', cls: 'c-navy', sub: () => `${newEnq()} new` },
+  { go: '/p', name: 'Production', icon: 'factory', cls: 'c-orange', sub: () => `${floorN()} on floor` },
+  { go: '/a', name: 'Money', icon: 'rupee', cls: 'c-green', sub: () => inrS(recv()) },
+  { go: '/c', name: 'Test Reports', icon: 'award', cls: 'c-teal', sub: () => `${REPORTS.length} on file` },
 ];
 const QUICK = [['spark', 'AI TDS', '/tp/new'], ['mail', 'Enquiry', '/s/enq/new'], ['rupee', 'Quote', '/s/quote/new'], ['wallet', 'Payment', '/a?pay=1']];
 const quickHTML = () => `<div class="quick">${QUICK.map(([i, l, g]) => `<div class="qa" data-go="${g}"><span>${ic(i)}</span><span>${l}</span></div>`).join('')}</div>`;
-const aiCard = (go = '/tp/new') => `<div class="aicard" data-go="${go}"><span class="spk">${ic('spark')}</span><b>Tech Pack Studio</b><p>Photo or buyer’s words in → TDS for the buyer and tech pack for the factory out, in a minute.</p><span class="go">Make one</span></div>`;
+const aiCard = (go = '/tp/new') => `<div class="aicard" data-go="${go}"><div class="ac-t"><span class="ac-k">${ic('spark')}Tech Pack Studio</span><b>Make a TDS and tech pack with AI</b><p>From a photo or the buyer’s message, in a minute.</p><span class="go">Make one</span></div><div class="ac-sk">${sketch({ col: ['#1E2A78', '#F07C1E'], tape: ['arms', 'legs'], logo: 'Chest' }, 'coverall', 'front', false, 'mini')}</div></div>`;
 
 route(/^\/login$/, () => ({
   noNav: true, noTabs: true, cls: 'white', title: 'Sign in',
@@ -333,16 +333,15 @@ route(/^\/login$/, () => ({
 }));
 
 route(/^\/$/, () => {
-  const att = (c, icon, n, l, g) => `<div class="att" data-go="${g}"><span class="ai bg-${c}">${ic(icon)}</span><div><b>${n}</b><span>${l}</span></div></div>`;
+  const tile = (c, icon, n, l, g) => `<div class="rtile" data-go="${g}"><span class="ri" style="background:${c}">${ic(icon)}</span><b>${n}</b><span>${l}</span></div>`;
   return {
     noNav: true, tab: 'home', title: 'Home', cls: 'homea',
-    note: ['Home', 'Opens on the AAIRASAFE garment photo with the logo and Hussain’s photo. Then what needs him today — new enquiries, AI drafts to check, orders on the floor, fabric below minimum and money to receive. Every number opens the same list. Tech Pack Studio sits on top because it is the main new thing.'],
-    body: `<div class="hero-photo" data-go="/s/prices"><img src="assets/hero.jpg" alt="AAIRASAFE E3 jacket and trouser"><div class="hp-top"><span class="hp-logo"><img src="assets/logo-h.png" alt="AAIRASAFE"></span><span data-go="/me">${meAv()}</span></div><div class="hp-cap"><small>Premium quality</small>Engineered protective garments</div></div>
-    <div class="home-h"><div class="date">Wednesday, 16 December</div><h1>Good morning, Hussain</h1></div>
-    <div class="hs">${att('b', 'mail', newEnq(), 'New enquiries', '/s/enq')}${att('p', 'spark', draftN(), 'AI drafts', '/tp?f=Draft')}${att('o', 'factory', floorN(), 'On the floor', '/p')}${att('r', 'alert', lowN(), 'Fabric low', '/p/stock')}${att('g', 'rupee', inrS(recv()), 'To receive', '/a')}</div>
-    ${aiCard('/tp')}
-    <div class="mods" style="margin-top:12px">${MODS.map(m => `<div class="mod" data-go="${m.go}"><span class="ico md ${m.cls}">${ic(m.icon)}</span><div><b>${m.name}</b><small>${m.sub()}</small></div></div>`).join('')}</div>
-    <div class="sec-h2">Quick</div>${quickHTML()}`,
+    note: ['Home', 'What needs Hussain today, in four tiles: new enquiries, AI drafts to check, orders on the floor and money to receive. Each opens its list. Tech Pack Studio sits right under them because it is the main new thing. Then the four parts of the business.'],
+    body: `<div class="hhead"><div class="hh-top"><img class="hh-logo" src="assets/logo-h.png" alt="AAIRASAFE"><span data-go="/me">${meAv()}</span></div><div class="date">Wednesday, 16 December</div><h1>Good morning, Hussain</h1></div>
+    <div class="rtiles">${tile('#0A84FF', 'mail', newEnq(), 'New enquiries', '/s/enq')}${tile('#AF52DE', 'spark', draftN(), 'AI drafts', '/tp?f=Draft')}${tile('#FF9500', 'factory', floorN(), 'On the floor', '/p')}${tile('#34C759', 'rupee', inrS(recv()), 'To receive', '/a')}</div>
+    ${aiCard('/tp/new')}
+    ${group(MODS.map(m => row({ icon: m.icon, cls: m.cls, t: m.name, v: m.sub(), go: m.go })), 'Business')}
+    ${lowN() ? group([row({ icon: 'alert', cls: 'c-red', t: 'Fabric below minimum', v: lowN(), go: '/p/stock' })]) : ''}`,
   };
 });
 
@@ -353,9 +352,8 @@ route(/^\/tp$/, () => {
   return {
     title: 'Studio', tab: 'studio', right: nb('plus', 'data-go="/tp/new"'),
     note: ['Tech Pack Studio (AI)', 'The main new feature. Three ways in: a photo of a garment, the buyer’s words (email, WhatsApp, tender line), or a product from the price list. The AI drafts the full spec, picks fabric from stock, matches standards to test reports on file, fills the size chart, BOM and cost. Out come two PDFs: a short TDS for the buyer and a tech pack for the factory floor.'],
-    body: `${aiCard()}
-    <div class="ways"><div data-go="/tp/new?from=photo"><span class="c-navy">${ic('camera')}</span>From photo<small>garment or sample</small></div><div data-go="/tp/new?from=text"><span class="c-ai">${ic('type')}</span>From words<small>email, WhatsApp, tender</small></div><div data-go="/s/prices"><span class="c-red">${ic('shirt')}</span>From product<small>price list item</small></div></div>
-    <div class="sec-h">Tech packs & TDS</div>${chips('tpF', [['all', 'All'], ['Draft', 'Draft'], ['Sent', 'Sent'], ['Approved', 'Approved']])}
+    body: `${group([row({ icon: 'camera', cls: 'c-navy', t: 'From a photo', s: 'Garment or sample', go: '/tp/new?from=photo' }), row({ icon: 'type', cls: 'c-ai', t: 'From the buyer’s words', s: 'Email, WhatsApp, tender', go: '/tp/new?from=text' }), row({ icon: 'shirt', cls: 'c-red', t: 'From a product', s: 'Price list item', go: '/s/prices' })], 'New with AI')}
+    <div class="sec-h">Tech packs & TDS</div>${seg('tpF', [['all', 'All'], ['Draft', 'Draft'], ['Sent', 'Sent'], ['Approved', 'Approved']])}
     ${group(l.map(t => row({ lead: tpThumb(t), ind: 64, t: t.name, s: `${t.id} · Rev ${String(t.rev).padStart(2, '0')} · ${t.b ? B(t.b).name : 'No buyer yet'}`, v: stPill(t.st), go: '/tp/' + t.id })))}`,
   };
 });
@@ -366,12 +364,12 @@ route(/^\/tp\/new$/, () => {
   return {
     title: 'New tech pack', back: ['Studio', '/tp'], tab: 'studio', large: false, noTabs: true,
     note: ['New tech pack', 'Give the AI a photo, a few words, or both. It understands things like “IFR coverall navy, tape on arms and legs, 120 nos”, “8 cal arc flash shirt trouser with company logo”, “E3 470 GSM navy orange”. Branding decides the TDS header: AAIRASAFE, the buyer’s logo, or no branding.'],
-    body: `<div class="sec-h">Garment</div><div class="chips" style="flex-wrap:wrap">${TYPES.map(([v, l]) => `<button class="chip ${S.nType === v ? 'on' : ''}" data-act="pickType" data-v="${v}">${l}</button>`).join('')}</div>
+    body: `${group(TYPES.map(([v, l]) => `<div class="row" data-act="pickType" data-v="${v}"><div class="t">${l}</div>${S.nType === v ? `<span class="tick">${ic('check')}</span>` : ''}</div>`), 'Garment')}
     <div class="sec-h">Photo <span style="text-transform:none;font-weight:400">(optional)</span></div><div class="pslot" data-act="nPhoto">${S.nPhoto ? `<img src="${photoSrc(S.nPhoto)}" alt="">` : `${ic('camera')}Add a photo of the garment`}</div>
     <div class="sec-h">What does the buyer want?</div>${group([`<div class="row col"><textarea id="n-text" placeholder="e.g. IFR coverall, navy, reflective tape on arms and legs, company logo on chest and back, 120 nos">${esc(pre)}</textarea></div>`])}
     <div class="sec-f">${e ? `From enquiry ${e.id} · ${B(e.b).name}` : 'Paste an email or WhatsApp message as it is.'}</div>
     <div class="sec-h">Branding on the TDS</div>${seg('nBrand', [['aira', 'AAIRASAFE'], ['buyer', 'Buyer logo'], ['none', 'No branding']])}
-    <div class="btns"><button class="btn p" data-act="aiDraft" style="background:linear-gradient(120deg,#7C3AED,#1E3A9E)">${ic('spark')}Draft with AI</button></div>`,
+    <div class="btns"><button class="btn p" data-act="aiDraft">${ic('spark')}Draft with AI</button></div>`,
   };
 });
 route(/^\/tp\/([\w-]+)$/, id => {
@@ -389,14 +387,15 @@ route(/^\/tp\/([\w-]+)$/, id => {
   return {
     title: tp.id, back: ['Studio', '/tp'], tab: 'studio', large: false, noTabs: true, cls: 'ask', right: nb('share', 'data-act="tpDocs"'),
     note: ['Tech pack editor', 'The AI draft, ready to check. The sketch is coloured from the spec, so every change shows at once. Spec, Sizes, BOM & cost, and Standards. Type a change in Ask AI at the bottom (“make it navy and orange”, “add vertical shoulder tape”, “12 cal”, “no branding”). Standards without a test report print as TARGET. Approve sends it to the floor; “Save as new rev” keeps Rev 01, 02… like the TDS files today.'],
-    body: `<div class="sub-large" style="padding:4px 20px 0;font-size:22px;font-weight:700;color:var(--label);letter-spacing:-.3px">${esc(tp.name)}</div>
-    <div style="padding:2px 20px 6px;color:var(--l2);font-size:14px">Rev ${String(tp.rev).padStart(2, '0')} · ${tp.date} · ${tp.b ? esc(B(tp.b).name) : 'No buyer'} · ${stPill(tp.st)}</div>
+    body: `<div class="edh"><h2>${esc(tp.name)}</h2><div>Rev ${String(tp.rev).padStart(2, '0')} · ${tp.date} · ${tp.b ? esc(B(tp.b).name) : 'No buyer'}</div>${stPill(tp.st)}</div>
     <div class="skcard">${sketch(sp, tp.type, S.tpView, false)}${seg('tpView', [['front', 'Front'], ['back', 'Back']])}</div>
-    ${nr.length ? `<div class="ainote" data-act="set" data-k="tpTab" data-v="std">${ic('alert')}<div><b>${nr.length} standard${nr.length > 1 ? 's' : ''} with no test report</b> for this fabric — the TDS will say <b>TARGET</b>, not “complies”.</div></div>` : `<div class="ainote ok">${ic('shield')}<div>Every standard has a test report on file. The TDS prints the report numbers.</div></div>`}
+    ${nr.length ? `<div class="ainote" data-act="set" data-k="tpTab" data-v="std">${ic('alert')}<div><b>${nr.length} standard${nr.length > 1 ? 's' : ''} without a test report</b><span>The TDS will print TARGET, not “complies”.</span></div>${ic('chevR', 'chev')}</div>` : `<div class="ainote ok">${ic('shield')}<div><b>All standards have test reports</b><span>The TDS prints the report numbers.</span></div></div>`}
     <div class="sec-h">Branding on the TDS</div><div class="seg">${[['aira', 'AAIRASAFE'], ['buyer', 'Buyer logo'], ['none', 'None']].map(([v, l]) => `<button class="${tp.brand === v ? 'on' : ''}" data-act="tpBrand" data-v="${v}">${l}</button>`).join('')}</div>
     <div style="height:12px"></div>${seg('tpTab', [['spec', 'Spec'], ['sizes', 'Sizes'], ['bom', 'BOM & cost'], ['std', 'Standards']])}${tab}
-    <div class="btns"><button class="btn p" data-go="/doc/tds/${tp.id}">${ic('file')}TDS for the buyer</button><button class="btn s" data-go="/doc/tpk/${tp.id}">${ic('scissors')}Tech pack for the factory</button>${tp.st !== 'Approved' ? `<button class="btn w" data-act="tpApprove">${ic('check')}Approve · send to floor</button>` : ''}<button class="btn w" data-act="tpRev">${ic('copy')}Save as new rev (Rev ${String(tp.rev + 1).padStart(2, '0')})</button></div>`,
-    float: `<div class="askwrap"><div class="asksug">${['Add vertical shoulder tape', 'Navy and orange', 'Make it 12 cal arc flash', 'Buyer logo on chest and back', 'No branding', '350 GSM treated FR'].map(q => `<button data-act="ask" data-q="${q}">${q}</button>`).join('')}</div><div class="askbar">${ic('spark')}<input id="ask-in" placeholder="Ask AI to change anything…" autocomplete="off"><button data-act="ask">${ic('send')}</button></div></div>`,
+    <div class="btns two"><button class="btn p" data-go="/doc/tds/${tp.id}">${ic('file')}TDS</button><button class="btn s" data-go="/doc/tpk/${tp.id}">${ic('scissors')}Tech pack</button></div>
+    <div class="sec-f" style="padding-top:6px">TDS goes to the buyer, tech pack to the factory.</div>
+    ${group([tp.st !== 'Approved' ? `<div class="row center" data-act="tpApprove">Approve and send to floor</div>` : '', `<div class="row center" data-act="tpRev">Save as Rev ${String(tp.rev + 1).padStart(2, '0')}</div>`].filter(Boolean))}`,
+    float: `<div class="askwrap"><div class="asksug">${['Add vertical shoulder tape', 'Navy and orange', 'Make it 12 cal arc flash', 'Buyer logo on chest and back', 'No branding', '350 GSM treated FR'].map(q => `<button data-act="ask" data-q="${q}">${q}</button>`).join('')}</div><div class="askbar">${ic('spark')}<input id="ask-in" placeholder="Ask AI to change something" autocomplete="off"><button data-act="ask">${ic('send')}</button></div></div>`,
   };
 });
 
@@ -404,9 +403,9 @@ route(/^\/tp\/([\w-]+)$/, id => {
 route(/^\/s$/, () => ({
   title: 'Sales', back: ['Home', '/'], tab: 'home',
   note: ['Sales', 'B2B flow: enquiry (email, WhatsApp, visit, tender) → AI tech pack/TDS → quotation → buyer PO → order on the floor. Buyers carry a payment signal.'],
-  body: `<div class="grid">${appI('/s/enq', 'mail', 'c-navy', 'Enquiries', newEnq())}${appI('/s/quotes', 'rupee', 'c-orange', 'Quotations')}${appI('/s/buyers', 'building', 'c-teal', 'Buyers')}${appI('/s/prices', 'tag', 'c-red', 'Price list')}${appI('/tp', 'spark', 'c-ai', 'Tech packs')}${appI('/p', 'factory', 'c-green', 'Orders')}</div>
-  <div class="sec-h">Enquiry funnel</div><div class="funnel" style="grid-template-columns:repeat(4,1fr)">${['New', 'Quoted', 'Won', 'Lost'].map(s => `<div data-go="/s/enq?t=${s}"><b>${ENQS.filter(e => e.st === s).length}</b><span>${s}</span></div>`).join('')}</div>
-  ${group(ENQS.filter(e => e.st === 'New').map(enqRow), 'New enquiries')}`,
+  body: `<div class="funnel" style="grid-template-columns:repeat(4,1fr)">${['New', 'Quoted', 'Won', 'Lost'].map(s => `<div data-go="/s/enq?t=${s}"><b>${ENQS.filter(e => e.st === s).length}</b><span>${s}</span></div>`).join('')}</div>
+  ${group(ENQS.filter(e => e.st === 'New').map(enqRow), 'New enquiries')}
+  ${group([row({ icon: 'mail', cls: 'c-navy', t: 'Enquiries', v: ENQS.length, go: '/s/enq' }), row({ icon: 'rupee', cls: 'c-orange', t: 'Quotations', v: QUOTES.length, go: '/s/quotes' }), row({ icon: 'building', cls: 'c-teal', t: 'Buyers', v: BUYERS.length, go: '/s/buyers' }), row({ icon: 'tag', cls: 'c-red', t: 'Price list', v: PRODUCTS.length, go: '/s/prices' }), row({ icon: 'spark', cls: 'c-ai', t: 'Tech packs', v: TECHPACKS.length, go: '/tp' }), row({ icon: 'factory', cls: 'c-green', t: 'Orders', v: ORDERS.length, go: '/p' })], 'All')}`,
 }));
 const enqRow = e => row({ icon: 'mail', cls: e.st === 'New' ? 'c-navy' : 'c-gray', t: B(e.b).name, s: `${e.id} · ${esc(e.t.length > 52 ? e.t.slice(0, 50) + '…' : e.t)}`, v: `${e.qty}<br><small>${e.unit}</small>`, vk: 1, go: '/s/enq/' + e.id });
 route(/^\/s\/enq$/, () => { if (Q.get('t') && FRESH) S.enqTab = Q.get('t'); return {
@@ -431,7 +430,7 @@ route(/^\/s\/enq\/([\w-]+)$/, id => {
     <div style="height:12px"></div><div class="actions"><div data-act="call">${ic('phone')}<span>Call</span></div><div data-act="wa">${ic('msg')}<span>WhatsApp</span></div><div data-go="/s/buyer/${b.id}">${ic('building')}<span>Buyer</span></div><div data-act="enqStage" data-id="${e.id}" data-s="Lost">${ic('x')}<span>Lost</span></div></div>
     ${e.st !== 'Lost' ? `<div class="sec-h">Stage</div><div class="lstages">${stg.map((s, i) => `<div class="${i < si ? 'done' : ''} ${i === si ? 'now' : ''}"><i></i><span>${s}</span></div>`).join('')}</div>` : `<div class="sec-f" style="margin-top:12px">Lost · ${esc(e.why || 'reason not given')}</div>`}
     ${group([e.tp ? row({ icon: 'spark', cls: 'c-ai', t: 'Tech pack', v: e.tp, go: '/tp/' + e.tp }) : '', e.q ? row({ icon: 'rupee', cls: 'c-orange', t: 'Quotation', v: e.q, go: '/doc/quote/' + e.q }) : '', e.o ? row({ icon: 'factory', cls: 'c-green', t: 'Order', v: e.o, go: '/p/order/' + e.o }) : ''].filter(Boolean))}
-    <div class="btns">${!e.tp && e.st !== 'Lost' ? `<button class="btn p" data-go="/tp/new?enq=${e.id}" style="background:linear-gradient(120deg,#7C3AED,#1E3A9E)">${ic('spark')}Make TDS with AI</button>` : ''}${e.st === 'New' ? `<button class="btn ${e.tp ? 'p' : 's'}" data-go="/s/quote/new?enq=${e.id}">${ic('rupee')}Make quotation</button>` : ''}${e.st === 'Quoted' ? `<button class="btn p" data-act="quoteWon" data-id="${e.q}">${ic('check')}Buyer said yes — make order</button>` : ''}</div>`,
+    <div class="btns">${!e.tp && e.st !== 'Lost' ? `<button class="btn p" data-go="/tp/new?enq=${e.id}" >${ic('spark')}Make TDS with AI</button>` : ''}${e.st === 'New' ? `<button class="btn ${e.tp ? 'p' : 's'}" data-go="/s/quote/new?enq=${e.id}">${ic('rupee')}Make quotation</button>` : ''}${e.st === 'Quoted' ? `<button class="btn p" data-act="quoteWon" data-id="${e.q}">${ic('check')}Buyer said yes — make order</button>` : ''}</div>`,
   };
 });
 route(/^\/s\/quote\/new$/, () => {
@@ -483,9 +482,9 @@ route(/^\/p$/, () => {
   return {
     title: 'Production', back: ['Home', '/'], tab: 'home',
     note: ['Production', 'Orders on the floor, stage by stage: fabric in → cutting → stitching → tape & finish → QC → packed → dispatched. Each order carries its tech pack, so the floor works from the approved Rev.'],
-    body: `<div class="grid">${appI('/p/stock', 'layers', 'c-teal', 'Fabric & trims', c('r'))}${appI('/tp', 'spark', 'c-ai', 'Tech packs', draftN())}${appI('/c', 'award', 'c-red', 'Test reports')}</div>
-    <div class="sec-h">Fabric & trims signal</div><div class="card" data-go="/p/stock" style="cursor:pointer"><div class="stackbar"><i style="flex:${c('g')};background:var(--g)"></i><i style="flex:${c('y')};background:var(--y)"></i><i style="flex:${c('r')};background:var(--r)"></i></div><div class="sigsum"><div>${tl('g')} ${c('g')} <span>good</span></div><div>${tl('y')} ${c('y')} <span>watch</span></div><div>${tl('r')} ${c('r')} <span>low</span></div></div></div>
-    ${group(ORDERS.filter(o => o.stage !== 'sent').map(ordRow), 'On the floor')}${group(ORDERS.filter(o => o.stage === 'sent').map(ordRow), 'Dispatched')}`,
+    body: `<div class="sec-h" style="padding-top:4px">Fabric & trims</div><div class="card" data-go="/p/stock" style="cursor:pointer"><div class="stackbar"><i style="flex:${c('g')};background:var(--g)"></i><i style="flex:${c('y')};background:var(--y)"></i><i style="flex:${c('r')};background:var(--r)"></i></div><div class="sigsum"><div>${tl('g')} ${c('g')} <span>good</span></div><div>${tl('y')} ${c('y')} <span>watch</span></div><div>${tl('r')} ${c('r')} <span>low</span></div></div></div>
+    ${group(ORDERS.filter(o => o.stage !== 'sent').map(ordRow), 'On the floor')}${group(ORDERS.filter(o => o.stage === 'sent').map(ordRow), 'Dispatched')}
+    ${group([row({ icon: 'layers', cls: 'c-teal', t: 'Fabric & trims', v: c('r') ? `${c('r')} low` : '', go: '/p/stock' }), row({ icon: 'spark', cls: 'c-ai', t: 'Tech packs', go: '/tp' }), row({ icon: 'award', cls: 'c-red', t: 'Test reports', go: '/c' })])}`,
   };
 });
 route(/^\/p\/order\/([\w-]+)$/, id => {
@@ -660,7 +659,7 @@ function updateBadges() {
   if (t) { const n = TASKS.filter(x => x.who === ME && !x.done).length; t.textContent = n; t.style.display = n ? '' : 'none'; }
   if (s) { const n = draftN(); s.textContent = n; s.style.display = n ? '' : 'none'; }
 }
-$('#tabbar').innerHTML = [['home', 'home', 'Home', '/'], ['studio', 'spark', 'Studio', '/tp'], ['tasks', 'tasks', 'Tasks', '/tasks'], ['alerts', 'bell', 'Alerts', '/alerts'], ['me', 'user', 'Me', '/me']].map(([k, i, l, g]) => `<div class="tab" data-tab="${k}" data-go="${g}">${ic(i)}${l}${['alerts', 'tasks', 'studio'].includes(k) ? `<span class="tbadge" id="tb-${k}"></span>` : ''}</div>`).join('');
+$('#tabbar').innerHTML = [['home', 'home', 'Home', '/'], ['studio', 'spark', 'Studio', '/tp'], ['tasks', 'tasks', 'Tasks', '/tasks'], ['alerts', 'bell', 'Alerts', '/alerts'], ['me', 'user', 'Me', '/me']].map(([k, i, l, g]) => `<div class="tab" data-tab="${k}" data-go="${g}">${ic(i)}${l}${k === 'alerts' ? `<span class="tbadge" id="tb-${k}"></span>` : ''}</div>`).join('');
 updateBadges();
 const INDEX = [
   ['Start', [['Sign in', '/login'], ['Home', '/']]],

@@ -14,19 +14,6 @@ body{background:#E7E9F2}
 .hp-cap{position:absolute;left:18px;bottom:18px;z-index:1;color:var(--brand);font-weight:800;font-size:19px;line-height:1.15;letter-spacing:-.3px;max-width:52%}
 .hp-cap small{display:block;font-size:12px;font-weight:600;color:var(--red);letter-spacing:1.4px;text-transform:uppercase;margin-bottom:4px}
 .login .mlogo{width:270px}
-/* AI studio card on home + studio */
-.aicard{margin:14px 16px 4px;border-radius:24px;padding:18px;color:#fff;background:radial-gradient(120% 140% at 100% 0%,#E3141B 0,rgba(227,20,27,0) 46%),linear-gradient(150deg,#2B3BA8,#141C55);cursor:pointer;position:relative;overflow:hidden}
-.aicard b{font-size:21px;letter-spacing:-.3px;display:block;margin-top:10px}
-.aicard p{font-size:14px;opacity:.85;margin-top:4px;line-height:1.35;max-width:64%}
-.aicard .spk{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.16);display:grid;place-items:center}
-.aicard .spk svg{width:22px;height:22px}
-.aicard .go{position:absolute;right:16px;bottom:16px;background:#fff;color:var(--brand);font-weight:700;font-size:14px;border-radius:16px;padding:8px 14px}
-.aicard .mini{position:absolute;right:-18px;top:-6px;width:118px;opacity:.22}
-.ways{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 16px 4px}
-.ways div{background:#fff;border-radius:18px;padding:14px 8px 12px;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:13px;font-weight:600}
-.ways div span{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff}
-.ways svg{width:22px;height:22px}
-.ways small{font-weight:500;color:var(--l2);font-size:11px;line-height:1.2}
 .aip{display:inline-flex;align-items:center;gap:2px;font-size:10.5px;font-weight:700;color:var(--ai);background:#F1EAFE;border-radius:7px;padding:1px 6px 1px 4px;margin-left:6px;vertical-align:2px}
 .aip svg{width:11px;height:11px;stroke-width:2.4}
 .ainote{margin:10px 16px 0;background:#FFF7E6;border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.4;display:flex;gap:10px;cursor:pointer}
@@ -128,3 +115,80 @@ body{background:#E7E9F2}
 .lstages .done i{background:var(--g)}.lstages .now i{background:var(--tint);box-shadow:0 0 0 4px var(--tint-bg)}
 .lstages span{font-size:10.5px;color:var(--l2);line-height:1.15}.lstages .now span{color:var(--label);font-weight:600}
 .thumb svg.mini{width:46px;height:46px}
+
+/* ===== Apple-clean pass (v2): flat system colours, white cards, one tint, no gradients ===== */
+.c-navy{background:#1E3A9E}.c-ai{background:#AF52DE}.c-red{background:#FF3B30}.c-green{background:#34C759}.c-orange{background:#FF9500}
+.c-teal{background:#30B0C7}.c-blue{background:#007AFF}.c-gray{background:#8E8E93}.c-indigo{background:#5856D6}.c-purple{background:#AF52DE}.c-yellow{background:#FFCC00}.c-pink{background:#FF2D55}
+.ico{box-shadow:none}.ico.sm{border-radius:7px;width:29px;height:29px}.ico.sm svg{width:17px;height:17px}
+.avatar{background:#1E3A9E}
+/* home */
+.hhead{padding:calc(var(--sb) + 6px) 20px 14px}
+.hh-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.hh-logo{height:26px;display:block}
+.hhead .avatar{width:36px;height:36px;font-size:14px}
+.hhead .date{font-size:13px;font-weight:600;color:var(--l2);text-transform:uppercase;letter-spacing:.1px}
+.hhead h1{font-size:32px;line-height:38px;font-weight:700;letter-spacing:-.4px;margin-top:2px}
+.rtiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px}
+.rtile{background:#fff;border-radius:14px;padding:10px 12px 9px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;row-gap:8px;cursor:pointer}
+.rtile:active{background:#E5E5EA}
+.rtile .ri{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff}
+.rtile .ri svg{width:17px;height:17px;stroke-width:2.2}
+.rtile b{justify-self:end;font-size:26px;font-weight:700;line-height:30px;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.rtile span:last-child{grid-column:1/3;font-size:15px;font-weight:600;color:var(--l2)}
+.aicard{margin:20px 16px 0;background:#fff;border-radius:14px;padding:16px;display:flex;gap:8px;align-items:center;cursor:pointer}
+.aicard:active{background:#F4F4F7}
+.ac-t{flex:1;min-width:0}
+.ac-k{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--ai)}
+.ac-k svg{width:15px;height:15px;stroke-width:2.2}
+.aicard b{display:block;font-size:19px;font-weight:700;letter-spacing:-.3px;line-height:23px;margin-top:6px}
+.aicard p{font-size:15px;color:var(--l2);line-height:20px;margin-top:4px}
+.aicard .go{display:inline-block;margin-top:12px;background:var(--tint);color:#fff;font-size:15px;font-weight:600;border-radius:16px;padding:6px 16px}
+.ac-sk{width:92px;flex:none}.ac-sk svg{width:92px;height:150px;display:block}
+.row .v{font-size:16px}
+/* AI mark: a small purple sparkle, no badge */
+.aip{background:none;padding:0;margin-left:5px;font-size:0;vertical-align:1px}
+.aip svg{width:13px;height:13px;stroke-width:2.2}
+/* selection tick in pickers */
+.tick{color:var(--tint);display:flex}.tick svg{width:20px;height:20px;stroke-width:2.6}
+/* chips: tint when on, not black */
+.chip.on{background:var(--tint);color:#fff}
+/* signal: a plain dot, not a traffic light */
+.tl{background:none;padding:0;border-radius:0;flex-direction:row;gap:0}
+.tl i{display:none;width:10px;height:10px;box-shadow:none!important}
+.tl.r i:nth-child(1){display:block;background:var(--r)}.tl.y i:nth-child(2){display:block;background:#FFB800}.tl.g i:nth-child(3){display:block;background:var(--g)}
+.sigsum .tl i{width:8px;height:8px}
+/* funnel: one card, hairline columns */
+.funnel{background:#fff;border-radius:14px;gap:0;margin:4px 16px 0;overflow:hidden}
+.funnel div{border-radius:0;padding:12px 2px 10px;background:none}
+.funnel div+div{box-shadow:inset .5px 0 0 var(--sep)}
+.funnel b{font-size:22px}.funnel span{font-size:12px}
+/* kv tiles: lighter */
+.kv>div{border-radius:14px}
+.kv b{font-size:20px}
+/* editor header + notes */
+.edh{padding:6px 20px 10px}
+.edh h2{font-size:24px;line-height:29px;font-weight:700;letter-spacing:-.3px}
+.edh div{color:var(--l2);font-size:15px;margin:2px 0 6px}
+.skcard{margin:4px 16px 0;border-radius:14px;padding:12px 10px 8px}
+.skcard .seg{margin:6px 40px 2px}
+.ainote{background:#fff;border-radius:14px;margin:12px 16px 0;padding:11px 12px 11px 14px;align-items:center;font-size:15px}
+.ainote svg{color:#FF9500}
+.ainote div{flex:1}.ainote b{display:block;font-weight:600;font-size:15px}.ainote span{display:block;font-size:13.5px;color:var(--l2);margin-top:1px}
+.ainote .chev{width:14px;height:14px;color:var(--l3)}
+.ainote.ok{background:#fff}.ainote.ok svg{color:var(--g)}
+/* ask bar: plain material bar; ideas only while typing */
+.askwrap{padding:8px 14px 30px;background:rgba(242,242,247,.8);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep)}
+.asksug{display:none}
+.askwrap:focus-within .asksug{display:flex}
+.asksug button{color:var(--tint);box-shadow:none;font-weight:500}
+.askbar{box-shadow:none;border-radius:20px;padding:4px 4px 4px 12px;background:#fff;border:.5px solid var(--sep)}
+.askbar>svg{color:var(--ai);width:18px;height:18px}
+.askbar input{font-size:16px}
+.askbar button{width:32px;height:32px;background:var(--tint)}
+.screen.ask .scroll{padding-bottom:110px}
+/* photo slot */
+.pslot{border-radius:14px;border:0;color:var(--tint)}
+/* tab bar: tint on, no blue wash */
+.tab.on{background:rgba(118,118,128,.12)}
+.sec-h .aip{font-size:0}
+.screen.homea::before{content:'';position:absolute;top:0;left:0;right:0;height:var(--sb);z-index:15;background:rgba(242,242,247,.8);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);pointer-events:none}
