@@ -63,15 +63,15 @@ const poRow = p => row({ icon: 'pkg', cls: p.st === 'Awaiting approval' ? 'c-ora
 
 /* ---------- size sheet: one sheet for order lines, invoice lines, challan lines and finished goods ---------- */
 function szSheet() {
-  const c = S.cs, p = PR(c.pid), sizes = szFor(p), tot = sumSz(c.sz);
-  return `<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>${c.target === 'fg' ? 'Finished goods' : 'Pieces by size'}</b><a data-act="szOk" style="background:var(--tint);color:#fff">${ic('check')}</a></div>
+  const c = S.cs, p = PR(c.pid), cus = Object.keys(c.sz).filter(k => k !== 'Free' && !SIZES.includes(k)), sizes = cus.length ? cus : szFor(p), tot = sumSz(c.sz);
+  return `<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>${c.target === 'fg' ? 'Finished goods' : cus.length ? 'Quantity' : 'Pieces by size'}</b><a data-act="szOk" style="background:var(--tint);color:#fff">${ic('check')}</a></div>
   <div class="card" style="display:flex;gap:12px;align-items:center;margin:0 0 4px">${thumb(p.id)}<div style="min-width:0"><b style="font-size:16px">${esc(p.name)}</b><div style="color:var(--l2);font-size:13.5px">${p.id} · ${esc(p.spec)}</div></div></div>
-  ${group(sizes.map(s => `<div class="row"><div class="t">${s === 'Free' ? 'Free size' : 'Size ' + s}</div><div class="step"><button data-act="szD" data-s="${s}" data-d="-5">−</button><input id="sz-${s}" data-szin="${s}" inputmode="numeric" value="${c.sz[s] || 0}"><button data-act="szD" data-s="${s}" data-d="5">+</button></div></div>`), '', '± 5 a tap, or type the number.')}
+  ${group(sizes.map(s => `<div class="row"><div class="t">${s === 'Free' ? 'Free size' : SIZES.includes(s) ? 'Size ' + s : s === 'Qty' ? 'Quantity' : esc(s)}</div><div class="step"><button data-act="szD" data-s="${s}" data-d="-5">−</button><input id="sz-${s.replace(/\W/g, '')}" data-szin="${s}" inputmode="numeric" value="${c.sz[s] || 0}"><button data-act="szD" data-s="${s}" data-d="5">+</button></div></div>`), '', '± 5 a tap, or type the number.')}
   ${c.target === 'fg' ? '' : group([`<div class="row"><span class="lbl">Colour</span><input id="sz-col" value="${esc(c.col || '')}"></div>`].concat(c.target === 'dc' ? [] : [`<div class="row"><span class="lbl">Rate ₹ / pc</span><input id="sz-rate" inputmode="decimal" value="${c.rate}"></div>`, `<div class="row"><span class="lbl">GST %</span><input id="sz-gst" inputmode="decimal" value="${c.gst}"></div>`]), '', c.target === 'dc' ? '' : `List price ${inr(p.price)}${c.b ? ` · ${B(c.b).kind} price ${inr(partyRate(p.id, c.b))}` : ''}`)}
   <div class="btns" style="padding-bottom:22px"><button class="btn p" data-act="szOk" id="sz-btn">${ic('check')}${c.target === 'fg' ? 'Save' : c.i === undefined ? 'Add' : 'Update'} · ${tot} pcs</button>${c.i !== undefined && c.target !== 'fg' ? `<button class="btn danger" data-act="szDel">${ic('del')}Remove line</button>` : ''}</div>`;
 }
 const szRead = () => { const c = S.cs; $$('[data-szin]').forEach(e => { c.sz[e.dataset.szin] = Math.max(0, +e.value || 0); }); const col = $('#sz-col'), r = $('#sz-rate'), g = $('#sz-gst'); if (col) c.col = col.value; if (r) c.rate = +r.value || 0; if (g) c.gst = +g.value || 0; };
-const openSz = (target, pid, line, i, b) => { const p = PR(pid); S.cs = { target, pid, i, b, sz: { ...(line ? line[2] : {}) }, col: line ? line[1] : p.colName, rate: line && line[3] !== undefined ? line[3] : b ? partyRate(pid, b) : p.price, gst: line && line[4] !== undefined ? line[4] : p.gst }; sheet(szSheet()); };
+const openSz = (target, pid, line, i, b) => { const p = PR(pid); S.cs = { target, pid, i, b, sz: { ...(line ? line[2] : target === 'qt' ? { Qty: 0 } : {}) }, col: line ? line[1] : p.colName, rate: line && line[3] !== undefined ? line[3] : b ? partyRate(pid, b) : p.price, gst: line && line[4] !== undefined ? line[4] : p.gst }; sheet(szSheet()); };
 function pickSheet() {
   const q = (S.apQ || '').toLowerCase(), list = PRODUCTS.filter(p => (S.apG === 'all' || p.grp === S.apG) && (!q || (p.name + ' ' + p.id + ' ' + p.spec).toLowerCase().includes(q)));
   return `<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>Add product</b><span></span></div>
@@ -81,7 +81,7 @@ function pickSheet() {
 }
 
 /* ---------- Home ---------- */
-const QK = [['bag', 'Take order', '/s/order/new'], ['truck', 'Challan', '/s/dc/new'], ['receipt', 'Tax invoice', '/a/inv/new'], ['wallet', 'Payment in', '/a/rc/new'], ['spark', 'AI TDS', '/tp/new'], ['file', 'Purchase order', '/p/po/new']];
+const QK = [['bag', 'Take order', '/s/order/new'], ['rupee', 'Quotation', '/s/quote/new'], ['file', 'Proforma', '/a/pi/new'], ['truck', 'Challan', '/s/dc/new'], ['receipt', 'Tax invoice', '/a/inv/new'], ['wallet', 'Payment in', '/a/rc/new'], ['spark', 'AI TDS', '/tp/new'], ['pkg', 'Purchase order', '/p/po/new'], ['mail', 'Enquiry', '/s/enq/new']];
 MODS.splice(0, MODS.length,
   { go: '/s', name: 'Sales', icon: 'store', cls: 'c-blue', sub: () => `${openSO()} open orders` },
   { go: '/p', name: 'Production', icon: 'factory', cls: 'c-orange', sub: () => `${floorN()} on the floor` },
@@ -109,7 +109,7 @@ R2(/^\/s$/, () => {
   return {
     title: 'Sales', back: ['Home', '/'], tab: 'home',
     note: ['Sales', 'Like EHN One: take an order at the party, share the order receipt, send it to the floor, make the delivery challan and tax invoice. Plus the B2B side: enquiries, AI tech pack, quotations. Below: new enquiries and today’s visits.'],
-    body: `<div class="grid">${appI('/s/order/new', 'bag', 'c-blue', 'Take order')}${appI('/s/orders', 'checksq', 'c-green', 'Sales orders', ORDERS.filter(o => o.stage === 'new').length)}${appI('/s/dc', 'truck', 'c-teal', 'Delivery challan')}${appI('/a/inv', 'receipt', 'c-orange', 'Tax invoice')}${appI('/s/buyers', 'users', 'c-indigo', 'Parties')}${appI('/s/enq', 'mail', 'c-pink', 'Enquiries', newEnq())}${appI('/s/quotes', 'rupee', 'c-yellow', 'Quotations')}${appI('/tp', 'spark', 'c-ai', 'Tech packs')}${appI('/s/visits', 'pin', 'c-red', 'Visits & beat')}${appI('/s/dpr', 'chart', 'c-purple', 'Daily sales report')}${appI('/s/prices', 'tag', 'c-brown', 'Products')}${appI('/me/prices', 'table', 'c-gray', 'Price lists')}</div>
+    body: `<div class="grid">${appI('/s/order/new', 'bag', 'c-blue', 'Take order')}${appI('/s/orders', 'checksq', 'c-green', 'Sales orders', ORDERS.filter(o => o.stage === 'new').length)}${appI('/s/dc', 'truck', 'c-teal', 'Delivery challan')}${appI('/a/inv', 'receipt', 'c-orange', 'Tax invoice')}${appI('/s/buyers', 'users', 'c-indigo', 'Parties')}${appI('/s/enq', 'mail', 'c-pink', 'Enquiries', newEnq())}${appI('/s/quotes', 'rupee', 'c-yellow', 'Quotations')}${appI('/tp', 'spark', 'c-ai', 'Tech packs')}${appI('/s/visits', 'pin', 'c-red', 'Visits & beat')}${appI('/s/dpr', 'chart', 'c-purple', 'Daily sales report')}${appI('/s/prices', 'tag', 'c-brown', 'Products')}${appI('/a/pi', 'file', 'c-gray', 'Proforma invoice', PROFORMAS.filter(v => v.st === 'Awaiting advance').length)}</div>
     ${g2(ENQS.filter(e => e.st === 'New').map(enqRow), 'New enquiries')}
     ${g2(tdy.map(b => row({ lead: tl(buySig(b)), ind: 44, t: b.name, s: `${b.kind} · ${b.city}${b.sm ? ' · ' + ST(b.sm).name.split(' (')[0] : ''}`, v: b.bal ? inrS(b.bal) : '', go: '/s/buyer/' + b.id })), 'Visits today')}`,
   };
@@ -136,7 +136,7 @@ R2(/^\/s\/buyer\/(\w+)$/, id => {
     ${group([row({ t: 'Contact', v: esc(b.who || '—') }), row({ t: 'Phone', v: esc(b.phone || '—') }), row({ t: 'GSTIN', v: esc(b.gstin || '—') }), row({ t: 'State', v: `${esc(b.state || FIRM.state)} · ${inter ? 'IGST' : 'CGST + SGST'}` }), row({ t: 'Address', v: `<small>${esc(b.addr || '—')}</small>` }), row({ t: 'Price list', v: `${esc(b.kind)}${PT(b.kind).disc ? ' · ' + PT(b.kind).disc + '% off' : ''}`, go: '/me/prices/' + PTYPES.indexOf(PT(b.kind)) }), row({ t: 'Salesman', v: b.sm ? ST(b.sm).name.split(' (')[0] : '—' })], 'Details')}
     ${cfGroup('buyer', b)}
     ${group([row({ icon: 'book', cls: 'c-brown', t: 'Ledger', s: 'Invoices, payments, running balance', v: inr(b.bal), go: '/a/ledger/' + b.id })])}
-    ${st.length ? group(st.map(soRow), 'Orders') : ''}${iv.length ? group(iv.map(invRow), 'Invoices') : ''}${pays.length ? group(pays.map(rcRow), 'Payments') : ''}
+    ${st.length ? group(st.map(soRow), 'Orders') : ''}${iv.length ? group(iv.map(invRow), 'Invoices') : ''}${g2(QUOTES.filter(q => q.b === id).map(qtRow), 'Quotations')}${g2(PROFORMAS.filter(v => v.b === id).map(pfRow), 'Proforma invoices')}${pays.length ? group(pays.map(rcRow), 'Payments') : ''}
     ${vis.length ? group(vis.map(v => row({ icon: 'pin', cls: 'c-pink', t: `${v.date} · ${v.time}`, s: `${ST(v.by).name.split(' (')[0]} · ${esc(v.note)}`, v: v.order ? pill('g', 'Order') : '' })), 'Visits') : ''}
     ${group(ENQS.filter(e => e.b === id).map(enqRow), 'Enquiries')}${group(TECHPACKS.filter(t => t.b === id).map(t => row({ lead: tpThumb(t), ind: 64, t: t.name, s: t.id, v: stPill(t.st), go: '/tp/' + t.id })), 'Tech packs')}${docsGroup(b)}`,
   };
@@ -206,6 +206,9 @@ R2(/^\/s\/order\/(SO-\d+)$/, id => {
   if (o.stage === 'packed') btn.push(`<button class="btn p" data-go="/s/dc/new?o=${o.id}">${ic('truck')}Make delivery challan</button>`);
   if (['packed', 'sent', 'done'].includes(o.stage) && !ivs.length) btn.push(`<button class="btn ${o.stage === 'packed' ? 's' : 'p'}" data-go="/a/inv/new?o=${o.id}">${ic('receipt')}Make tax invoice</button>`);
   if (o.stage === 'sent') btn.push(`<button class="btn s" data-act="soDeliv" data-id="${o.id}">${ic('check')}Mark delivered</button>`);
+  const opf = PROFORMAS.find(v => v.o === o.id);
+  if (opf) btn.push(`<button class="btn w" data-go="/doc/pi/${enc(opf.id)}">${ic('file')}Proforma ${opf.id.split('-').pop()}</button>`);
+  else if (['new', 'fabric', 'cut', 'stitch', 'tape', 'qc', 'packed'].includes(o.stage)) btn.push(`<button class="btn w" data-go="/a/pi/new?o=${o.id}">${ic('file')}Make proforma invoice</button>`);
   btn.push(`<button class="btn w" data-go="/doc/order/${o.id}">${ic('pdf')}Order receipt</button>`);
   if (o.stage === 'new') btn.push(`<button class="btn danger" data-act="soDel" data-id="${o.id}">${ic('del')}Delete order</button>`);
   return {
@@ -281,7 +284,7 @@ R2(/^\/a$/, () => {
     title: 'Accounts', back: ['Home', '/'], tab: 'home',
     note: ['Accounts', 'Everything from EHN One’s accounting: GST tax invoices, payment receipts, udhari, party ledgers, purchases, supplier payments, expenses, GST summary, reports and the documents folder.'],
     body: `<div class="bigcard" data-go="/a/due"><div class="k">UDHARI · TO RECEIVE</div><div class="big-num">${inr(recv())}</div><div class="s">${od} part${od === 1 ? 'y' : 'ies'} overdue</div><div class="two"><div data-go="/a/pay"><b>${inrS(toPay())}</b><span>To pay suppliers</span></div><div data-go="/a/reports"><b>${inrS(salesMonth())}</b><span>Sales this month</span></div></div></div>
-    <div class="grid" style="padding-top:18px">${appI('/a/inv', 'receipt', 'c-orange', 'Tax invoice')}${appI('/a/rc', 'wallet', 'c-green', 'Payment in')}${appI('/a/due', 'book', 'c-yellow', 'Udhari', od || '')}${appI('/a/pur', 'bag', 'c-teal', 'Purchases')}${appI('/a/pay', 'rupee', 'c-purple', 'Pay suppliers')}${appI('/a/exp', 'clip', 'c-brown', 'Expenses')}${appI('/a/gst', 'table', 'c-indigo', 'GST')}${appI('/a/reports', 'chart', 'c-blue', 'Reports')}${appI('/docs', 'file', 'c-gray', 'Documents')}</div>
+    <div class="grid" style="padding-top:18px">${appI('/a/inv', 'receipt', 'c-orange', 'Tax invoice')}${appI('/a/pi', 'file', 'c-pink', 'Proforma')}${appI('/a/rc', 'wallet', 'c-green', 'Payment in')}${appI('/a/due', 'book', 'c-yellow', 'Udhari', od || '')}${appI('/a/pur', 'bag', 'c-teal', 'Purchases')}${appI('/a/pay', 'rupee', 'c-purple', 'Pay suppliers')}${appI('/a/exp', 'clip', 'c-brown', 'Expenses')}${appI('/a/gst', 'table', 'c-indigo', 'GST')}${appI('/a/reports', 'chart', 'c-blue', 'Reports')}${appI('/s/quotes', 'tag', 'c-red', 'Quotations')}${appI('/docs', 'file', 'c-gray', 'Documents')}${appI('/me/firm', 'building', 'c-navy', 'Firm & bank')}</div>
     ${g2(INVOICES.slice(0, 4).map(invRow), 'Latest invoices')}
     ${g2(PAYMENTS.slice(0, 3).map(rcRow), 'Latest payments')}`,
   };
@@ -299,6 +302,8 @@ R2(/^\/a\/inv\/new$/, () => {
     const o = Q.get('o') && ORD(Q.get('o')), dc = o && CHALLANS.find(c => c.order === o.id);
     S.iv = o ? { b: o.b, order: o.id, dc: dc ? dc.id : '', po: o.po || '', items: (dc ? dc.items : o.items).map(l => { const ol = o.items.find(x => x[0] === l[0]) || l; return [l[0], l[1], { ...l[2] }, ol[3] ?? PR(l[0]).price, ol[4] ?? PR(l[0]).gst]; }), disc: 0, freight: 0, eway: dc ? dc.eway || '' : '', lr: dc ? [dc.trans, dc.lr].filter(Boolean).join(' · ') : '' }
       : { b: Q.get('b') || 'b1', order: '', dc: '', po: '', items: [], disc: 0, freight: 0, eway: '', lr: '' };
+    const pfx = Q.get('pf') && PF(Q.get('pf'));
+    if (pfx) S.iv = { b: pfx.b, order: pfx.o || '', dc: '', po: pfx.po || '', pf: pfx.id, items: pfx.items.map(l => [l[0], l[1], { ...l[2] }, l[3], l[4]]), disc: pfx.disc, freight: pfx.freight, eway: '', lr: '' };
   }
   const v = S.iv, b = B(v.b), c = invCalc(v), no = nextNum(INVOICES.map(x => x.id), FIRM.invPre);
   const taxRows = c.inter ? c.tax.map(t => row({ t: `IGST ${t.r}%`, v: inr(t.t) })) : c.tax.flatMap(t => [row({ t: `CGST ${t.r / 2}%`, v: inr(t.t / 2) }), row({ t: `SGST ${t.r / 2}%`, v: inr(t.t / 2) })]);
@@ -306,7 +311,7 @@ R2(/^\/a\/inv\/new$/, () => {
     title: 'Tax invoice', back: ['Invoices', '/a/inv'], tab: 'home', large: false, noTabs: true,
     note: ['New tax invoice', 'Like EHN’s bill form: party, auto invoice number, items with editable rate and GST, discount %, freight, e-way bill. Place of supply decides CGST + SGST or IGST. Made from an order, it fills itself from the delivery challan.'],
     body: `${group([row({ icon: 'building', cls: 'c-teal', t: esc(b.name), s: `GSTIN ${esc(b.gstin || '—')} · ${esc(b.state || FIRM.state)} → ${c.inter ? 'IGST' : 'CGST + SGST'}`, act: 'ivParty', v: '<span style="color:var(--tint);font-size:15px">Change</span>' })], 'Bill to')}
-    ${group([row({ t: 'Invoice no.', v: no }), row({ t: 'Date', v: TODAY + ' 2026' }), v.order ? row({ t: 'Against order', v: v.order + (v.dc ? ' · ' + v.dc : '') }) : '', inp('Buyer PO no.', 'iv.po', v.po, { ph: 'Optional' })].filter(Boolean))}
+    ${group([row({ t: 'Invoice no.', v: no }), row({ t: 'Date', v: TODAY + ' 2026' }), v.order ? row({ t: 'Against order', v: v.order + (v.dc ? ' · ' + v.dc : '') }) : '', v.pf ? row({ t: 'Against proforma', v: v.pf }) : '', inp('Buyer PO no.', 'iv.po', v.po, { ph: 'Optional' })].filter(Boolean))}
     ${group(v.items.map((l, i) => row({ lead: thumb(l[0]), ind: 64, t: esc(PR(l[0]).name), s: `HSN ${hsnOf(PR(l[0]))} · ${esc(l[1])} · ${szTxt(l[2])}<br>${sumSz(l[2])} × ${inr(l[3])} · GST ${l[4]}%`, v: inr(sumSz(l[2]) * l[3]), vk: 1, act: 'ivEdit', data: `data-i="${i}"` })).concat([row({ icon: 'plus', cls: 'c-gray', t: '<span style="color:var(--tint)">Add product</span>', act: 'ivAdd' })]), 'Items', 'Tap a line to change sizes, rate or GST.')}
     ${group([inp('Discount %', 'iv.disc', v.disc || '', { num: 1, live: 1, ph: '0' }), inp('Freight ₹', 'iv.freight', v.freight || '', { num: 1, live: 1, ph: '0' }), inp('E-way bill no.', 'iv.eway', v.eway, { ph: 'Needed above ₹50,000' }), inp('Transport / LR', 'iv.lr', v.lr, { ph: 'Optional' })], 'Charges & transport')}
     ${group([row({ t: 'Sub-total', v: inr(c.sub) }), c.dv ? row({ t: `Discount ${v.disc}%`, v: '− ' + inr(c.dv) }) : '', c.freight ? row({ t: 'Freight', v: inr(c.freight) }) : ''].concat(taxRows, [Math.abs(c.ro) >= .01 ? row({ t: 'Round off', v: c.ro.toFixed(2) }) : '', row({ t: '<b>Invoice total</b>', v: `<b>${inr(c.total)}</b>` })]).filter(Boolean), 'Total', esc(inWords(c.total)))}
@@ -426,6 +431,7 @@ R2(/^\/a\/reports$/, () => ({
 /* documents folder (EHN /docs) */
 const DOCF = () => [
   ['inv', 'Tax invoices', 'receipt', 'c-green', INVOICES.map(v => [v.id, B(v.b).name, v.date, '/doc/inv/' + enc(v.id)])],
+  ['pi', 'Proforma invoices', 'file', 'c-pink', PROFORMAS.map(v => [v.id, B(v.b).name, v.date, '/doc/pi/' + enc(v.id)])],
   ['dc', 'Delivery challans', 'truck', 'c-blue', CHALLANS.filter(c => c.type === 'dc').map(c => [c.id, B(c.b).name, c.date, '/doc/dc/' + enc(c.id)])],
   ['jw', 'Job-work challans', 'clip', 'c-purple', CHALLANS.filter(c => c.type === 'jw').map(c => [c.id, SUP(c.j).name, c.date, '/doc/dc/' + enc(c.id)])],
   ['ord', 'Order receipts', 'bag', 'c-navy', ORDERS.map(o => [o.id, B(o.b).name, o.date, '/doc/order/' + o.id])],
@@ -563,7 +569,7 @@ R2(/^\/doc\/inv\/([^/]+)$/, k => {
   const taxR = c.inter ? c.tax.map(t => [`IGST ${t.r}% on ${inr(t.base)}`, inr(t.t)]) : c.tax.flatMap(t => [[`CGST ${t.r / 2}% on ${inr(t.base)}`, inr(t.t / 2)], [`SGST ${t.r / 2}% on ${inr(t.base)}`, inr(t.t / 2)]]);
   const sum = [['Total', inr(c.sub)]].concat(c.dv ? [[`Less discount ${v.disc}%`, '− ' + inr(c.dv)]] : [], c.freight ? [['Freight', inr(c.freight)]] : [], [['Taxable value', inr(c.taxable + c.freight)]], taxR, Math.abs(c.ro) >= .01 ? [['Round off', c.ro.toFixed(2)]] : []);
   return docS(v.id.split('/').pop(), ['Invoices', '/a/inv'], `${pHead()}<h4>TAX INVOICE <small style="font-weight:500;letter-spacing:0;color:#6e6e73">· original for recipient</small></h4>
-  <div class="meta">${partyBox('Bill to', b)}<div><span>Invoice</span><b>${v.id}</b><br>Date ${v.date} 2026${v.po ? '<br>Buyer PO ' + esc(v.po) : ''}${v.order ? '<br>Order ' + v.order : ''}${v.dc ? ' · Challan ' + v.dc : ''}${v.eway ? '<br>E-way bill ' + esc(v.eway) : ''}${v.lr ? '<br>' + esc(v.lr) : ''}</div></div>
+  <div class="meta">${partyBox('Bill to', b)}<div><span>Invoice</span><b>${v.id}</b><br>Date ${v.date} 2026${v.po ? '<br>Buyer PO ' + esc(v.po) : ''}${v.order ? '<br>Order ' + v.order : ''}${v.dc ? ' · Challan ' + v.dc : ''}${v.pf ? '<br>Proforma ' + v.pf : ''}${v.eway ? '<br>E-way bill ' + esc(v.eway) : ''}${v.lr ? '<br>' + esc(v.lr) : ''}</div></div>
   ${pTable(['#', 'Description of goods', 'HSN', 'Qty', 'Rate', 'Amount'], c.lines.map((l, i) => [i + 1, `${esc(PR(l.pid).name)}<br><small style="color:#6e6e73">${esc(l.col)} · ${szTxt(l.sz)} · GST ${l.gst}%</small>`, hsnOf(PR(l.pid)), l.q, inr(l.rate), inr(l.amt)]))}
   <table class="tsum">${sum.map(([a, x]) => `<tr><td>${a}</td><td class="r">${x}</td></tr>`).join('')}<tr class="tot"><td>Grand total</td><td class="r">${inr(c.total)}</td></tr></table>
   <div class="words">${inWords(c.total)}</div>
@@ -622,6 +628,7 @@ const REP2 = {
 (() => {
   const i = ROUTES.findIndex(r => String(r[0]) === String(/^\/doc\/(quote|report)\/([\w-]+)$/)), old = ROUTES[i][1];
   ROUTES[i][1] = (kind, id) => {
+    if (kind === 'quote') return quoteDoc(id);
     if (kind !== 'report' || !REP2[id]) return old(kind, id);
     const [t, head, rows] = REP2[id]();
     return docS('Report', ['Reports', '/a/reports'], `${pHead()}<h4>${t}</h4><div class="meta"><div><span>Report</span>${t}</div><div><span>Date</span>${TODAY} 2026</div></div>${pTable(head, rows)}<div class="foot"><span>${FIRM.phone} · ${FIRM.mail} · ${FIRM.web}</span><span class="sign">Authorised sign</span></div>`, ['Report', 'A4 report from the app data. PDF or Excel, share with the CA on WhatsApp.']);
@@ -636,11 +643,13 @@ function docPh(k, id) {
   if (k === 'rc') return p(B((PAYMENTS.find(x => x.id === id) || {}).b));
   if (k === 'po') return p(SUP((POS.find(x => x.id === id) || {}).sup));
   if (k === 'ledger') return p(B(id));
+  if (k === 'quote') return p(B((QUOTES.find(x => x.id === id) || {}).b));
+  if (k === 'pi') return p(B((PF(id) || {}).b));
   return '';
 }
 function docTitle(k, id) {
   id = dec(id || '');
-  return { inv: `Tax Invoice ${id}`, dc: `Challan ${id}`, order: `Order ${id} - AAIRASAFE`, rc: `Payment Receipt ${id}`, po: `Purchase Order ${id} - AAIRASAFE`, ledger: `Statement - ${B(id).name}` }[k] || '';
+  return { inv: `Tax Invoice ${id}`, dc: `Challan ${id}`, order: `Order ${id} - AAIRASAFE`, rc: `Payment Receipt ${id}`, po: `Purchase Order ${id} - AAIRASAFE`, ledger: `Statement - ${B(id).name}`, quote: `Quotation ${id} - AAIRASAFE`, pi: `Proforma Invoice ${id}` }[k] || '';
 }
 
 /* ---------- edit forms: parties, suppliers, orders ---------- */
@@ -678,11 +687,11 @@ Object.assign(ACT, {
     szRead(); const c = S.cs, sz = {}; Object.entries(c.sz).forEach(([k, v]) => { if (+v) sz[k] = +v; });
     if (c.target === 'fg') { FG[c.i][2] = sz; closeOv(); refresh(); return hud('Stock updated'); }
     if (!sumSz(sz)) return hud('Enter pieces', 'alert');
-    const line = c.target === 'dc' ? [c.pid, c.col, sz] : [c.pid, c.col, sz, c.rate, c.gst], L = c.target === 'co' ? S.co.cart : c.target === 'dc' ? S.dc.items : S.iv.items;
+    const line = c.target === 'dc' ? [c.pid, c.col, sz] : [c.pid, c.col, sz, c.rate, c.gst], L = szL(c.target);
     if (c.i === undefined) L.push(line); else L[c.i] = line;
     closeOv(); refresh(); hud(`${sumSz(sz)} pcs`);
   },
-  szDel: () => { const c = S.cs, L = c.target === 'co' ? S.co.cart : c.target === 'dc' ? S.dc.items : S.iv.items; L.splice(c.i, 1); closeOv(); refresh(); hud('Removed', 'del'); },
+  szDel: () => { const c = S.cs, L = szL(c.target); L.splice(c.i, 1); closeOv(); refresh(); hud('Removed', 'del'); },
   coPlace: () => {
     const co = S.co; if (!co.cart.length) return; const id = nextSO();
     const o = { id, b: co.b, date: TODAY, by: ME, items: co.cart.map(l => [l[0], l[1], { ...l[2] }, l[3], l[4]]), stage: 'new', done: 0, due: co.due || '10 Jan', po: co.po || '', note: co.note || '' };
@@ -716,7 +725,7 @@ Object.assign(ACT, {
   ivEdit: a => { const i = +a.dataset.i; openSz('iv', S.iv.items[i][0], S.iv.items[i], i, S.iv.b); },
   ivSave: () => {
     const v = S.iv; if (!v.items.length) return;
-    const id = nextNum(INVOICES.map(x => x.id), FIRM.invPre), inv = { id, b: v.b, date: TODAY, order: v.order, dc: v.dc, po: v.po, items: v.items, disc: +v.disc || 0, freight: +v.freight || 0, eway: v.eway, lr: v.lr, st: 'Due' };
+    const id = nextNum(INVOICES.map(x => x.id), FIRM.invPre), inv = { id, b: v.b, date: TODAY, order: v.order, dc: v.dc, po: v.po, items: v.items, disc: +v.disc || 0, freight: +v.freight || 0, eway: v.eway, lr: v.lr, pf: v.pf || '', st: 'Due' };
     INVOICES.unshift(inv); const t = invCalc(inv).total; B(v.b).bal += t;
     S.iv = null; navR('/doc/inv/' + enc(id)); setTimeout(() => banner('Tax invoice saved', `${id} · ${inr(t)} added to ${B(inv.b).name}’s balance`), 700);
   },
@@ -787,12 +796,186 @@ const visitSheet = () => { const b = B(S.vb); return `<div class="sheet-h"><a da
   <div class="sec-h">Next visit</div><div class="chips" style="padding-bottom:24px">${[['+3', 'In 3 days'], ['+7', 'In a week'], ['+15', 'In 15 days']].map(([v, l]) => `<button class="chip ${S.vNext === v ? 'on' : ''}" data-act="vPick" data-v="${v}">${l}</button>`).join('')}</div>`; };
 
 /* ---------- index, refresh the first screen ---------- */
+/* ================= v7 (16 Dec): quotations with many products + proforma invoice =================
+   Quotation → (buyer accepts) → proforma invoice → advance received → sales order → challan → tax invoice.
+   Quotation and proforma lines use the same format as the tax invoice: [pid, colour, sizes or {Qty: n}, rate, gst]. */
+QUOTES.forEach(q => {
+  q.items = q.items.map(it => typeof it[2] === 'object' ? it : [it[0], q.tp ? TP(q.tp).spec.colName : PR(it[0]).colName, { Qty: it[1] }, it[2], it[3] ?? PR(it[0]).gst]);
+  Object.assign(q, { disc: q.disc || 0, freight: q.freight || 0, pay: q.pay || '50% advance with PO, balance before dispatch', del: q.del || '3–4 weeks from PO' });
+});
+(q => q && q.items.push(['AS-MM-LG35', PR('AS-MM-LG35').colName, { Qty: 200 }, PR('AS-MM-LG35').price, PR('AS-MM-LG35').gst]))(QUOTES.find(q => q.id === 'QT-0412'));
+const PROFORMAS = [
+  { id: 'AS/PI-0021', b: 'b7', date: '15 Dec', q: '', o: '', po: 'BSD/PO/0457', items: [['AS-AF-SH08', 'Navy', { M: 20, L: 30, XL: 20, '2XL': 10 }], ['AS-AF-PT08', 'Navy', { M: 20, L: 30, XL: 20, '2XL': 10 }]].map(l => l.concat([partyRate(l[0], 'b7'), PR(l[0]).gst])), disc: 0, freight: 1500, adv: 50, valid: '30 Dec', pay: '50% advance with PO, balance before dispatch', st: 'Awaiting advance' },
+  { id: 'AS/PI-0018', b: 'b2', date: '05 Dec', q: 'QT-0405', o: 'SO-2031', po: 'NRL/PUR/7781', items: ORD('SO-2031').items.map(l => [l[0], l[1], { ...l[2] }, l[3], l[4]]), disc: 0, freight: 0, adv: 30, valid: '20 Dec', pay: '30% advance with PO, balance against delivery', st: 'Converted', rc: '' },
+];
+const qtCalc = q => billCalc(q.items, q.disc, q.freight, q.b);
+const pfCalc = v => billCalc(v.items, v.disc, v.freight, v.b);
+const pfAdvAmt = v => Math.round(pfCalc(v).total * (v.adv || 0) / 100);
+const PF = id => PROFORMAS.find(x => x.id === id);
+const pfPill = v => pill({ 'Awaiting advance': 'o', 'Advance received': 'b', Issued: 'b', Converted: 'g' }[v.st] || 'n', v.st);
+const qtRow = q => { const c = qtCalc(q); return row({ icon: 'rupee', cls: q.st === 'Accepted' ? 'c-green' : q.st === 'Lost' ? 'c-gray' : 'c-orange', t: B(q.b).name, s: `${q.id} · ${q.date} · ${q.items.length} item${q.items.length > 1 ? 's' : ''}<br>${stPill(q.st)}`, v: `${inrS(c.total)}<br><small>${c.pcs} pcs</small>`, vk: 1, go: '/doc/quote/' + q.id }); };
+const pfRow = v => row({ icon: 'file', cls: 'c-pink', t: B(v.b).name, s: `${v.id} · ${v.date}${v.q ? ' · ' + v.q : ''}<br>${pfPill(v)}`, v: `${inrS(pfCalc(v).total)}<br><small>${v.adv ? 'advance ' + v.adv + '%' : 'no advance'}</small>`, vk: 1, go: '/doc/pi/' + enc(v.id) });
+const szL = t => ({ co: S.co && S.co.cart, dc: S.dc && S.dc.items, qt: S.qt && S.qt.items, pf: S.pf && S.pf.items }[t] || S.iv.items);
+/* the order is made from quotation / proforma lines: a plain quantity becomes "as per size list" */
+const mkOrder = (b, items, x = {}) => {
+  const id = 'SO-' + (Math.max(...ORDERS.map(o => +o.id.slice(3))) + 1), d = 1 - (+x.disc || 0) / 100, its = items.map(l => [l[0], l[1], Object.fromEntries(Object.entries(l[2]).map(([k, n]) => [k === 'Qty' ? 'As per size list' : k, n])), Math.round(l[3] * d * 100) / 100, l[4]]);
+  ORDERS.unshift({ id, b, date: TODAY, by: ME, items: its, stage: 'new', done: 0, due: '20 Jan', po: x.po || 'Buyer PO awaited', tp: x.tp || undefined, p: its[0][0], col: its[0][1], qty: its.reduce((a, l) => a + sumSz(l[2]), 0) });
+  return id;
+};
+/* shared pieces of the three bill forms */
+const billLines = (items, act, addAct, f) => group(items.map((l, i) => row({ lead: thumb(l[0]), ind: 64, t: esc(PR(l[0]).name), s: `HSN ${hsnOf(PR(l[0]))} · ${esc(l[1])} · ${szTxt(l[2])}<br>${sumSz(l[2])} × ${inr(l[3])} · GST ${l[4]}%`, v: inr(sumSz(l[2]) * l[3]), vk: 1, act, data: `data-i="${i}"` })).concat([row({ icon: 'plus', cls: 'c-gray', t: '<span style="color:var(--tint)">Add product</span>', act: addAct })]), 'Items', f || 'Tap a line to change quantity, rate or GST.');
+const billTot = (c, disc, label, extra = []) => group([row({ t: 'Sub-total', v: inr(c.sub) }), c.dv ? row({ t: `Discount ${disc}%`, v: '− ' + inr(c.dv) }) : '', c.freight ? row({ t: 'Freight', v: inr(c.freight) }) : ''].concat(c.inter ? c.tax.map(t => row({ t: `IGST ${t.r}%`, v: inr(t.t) })) : c.tax.flatMap(t => [row({ t: `CGST ${t.r / 2}%`, v: inr(t.t / 2) }), row({ t: `SGST ${t.r / 2}%`, v: inr(t.t / 2) })]), [Math.abs(c.ro) >= .01 ? row({ t: 'Round off', v: c.ro.toFixed(2) }) : '', row({ t: `<b>${label}</b>`, v: `<b>${inr(c.total)}</b>` })], extra).filter(Boolean), 'Total', esc(inWords(c.total)));
+const pSum = (c, disc) => {
+  const taxR = c.inter ? c.tax.map(t => [`IGST ${t.r}% on ${inr(t.base)}`, inr(t.t)]) : c.tax.flatMap(t => [[`CGST ${t.r / 2}% on ${inr(t.base)}`, inr(t.t / 2)], [`SGST ${t.r / 2}% on ${inr(t.base)}`, inr(t.t / 2)]]);
+  return [['Total', inr(c.sub)]].concat(c.dv ? [[`Less discount ${disc}%`, '− ' + inr(c.dv)]] : [], c.freight ? [['Freight', inr(c.freight)]] : [], [['Taxable value', inr(c.taxable + c.freight)]], taxR, Math.abs(c.ro) >= .01 ? [['Round off', c.ro.toFixed(2)]] : []);
+};
+const pLines = c => pTable(['#', 'Description of goods', 'HSN', 'Qty', 'Rate', 'Amount'], c.lines.map((l, i) => [i + 1, `${esc(PR(l.pid).name)}<br><small style="color:#6e6e73">${esc(l.col)}${l.sz.Qty ? '' : ' · ' + szTxt(l.sz)} · GST ${l.gst}%</small>`, hsnOf(PR(l.pid)), l.q, inr(l.rate), inr(l.amt)]));
+const tbar = (t, act, id, label, icon = 'check') => `<div class="toolbar"><button data-act="waDoc">${ic('msg')}WhatsApp</button><button data-act="share" data-t="${esc(t)}">${ic('share')}Share</button><button class="p" data-act="${act}" data-id="${esc(id)}">${ic(icon)}${label}</button></div>`;
+
+/* ---------- quotations ---------- */
+R2(/^\/s\/quotes$/, () => {
+  const list = QUOTES.filter(q => S.qtTab === 'all' || q.st === S.qtTab);
+  return {
+    title: 'Quotations', back: ['Sales', '/s'], tab: 'home', right: nb('plus', 'data-go="/s/quote/new"'),
+    note: ['Quotations', 'Every quotation with its status. A quotation can have many products. When the buyer accepts, make a proforma invoice for the advance, or the sales order straight away.'],
+    body: `${seg('qtTab', [['Sent', `Open · ${QUOTES.filter(q => q.st === 'Sent').length}`], ['Accepted', 'Accepted'], ['all', 'All']])}${list.length ? group(list.map(qtRow)) : '<div class="empty">No quotation</div>'}`,
+  };
+});
+R2(/^\/s\/quote\/new$/, () => {
+  if (FRESH || !S.qt) {
+    const e = Q.get('enq') ? EQ(Q.get('enq')) : null, tp = Q.get('tp') ? TP(Q.get('tp')) : e && e.tp ? TP(e.tp) : null, b = Q.get('b') || (e ? e.b : tp && tp.b ? tp.b : 'b5');
+    const ai = e && !tp ? aiRead(e.t, defSpec('coverall'), 'coverall') : null, pid = Q.get('prod') || (tp ? guessProd(tp) : ai ? guessProd({ type: ai.type, spec: ai.sp }) : null), qty = e ? e.qty : tp ? tp.spec.qty : 50;
+    S.qt = { b, enq: e ? e.id : '', tp: tp ? tp.id : '', items: pid ? [[pid, tp ? tp.spec.colName : ai && ai.sp.colName || PR(pid).colName, { Qty: qty }, partyRate(pid, b), PR(pid).gst]] : [], disc: 0, freight: 0, valid: '15 Jan', pay: '50% advance with PO, balance before dispatch', del: '3–4 weeks from PO' };
+  }
+  const v = S.qt, b = B(v.b), c = qtCalc(v), tp = v.tp && TP(v.tp), cost = tp ? bomCost(tp) : null, l0 = v.items[0];
+  return {
+    title: 'Quotation', back: ['Quotations', '/s/quotes'], tab: 'home', large: false, noTabs: true,
+    note: ['New quotation', 'Like the tax invoice form: buyer, many products (rate from the buyer’s price list, can be changed), quantity, GST per product, discount, freight, payment and delivery terms. If a tech pack is linked, its cost and margin show before sending. Makes a quotation PDF for WhatsApp.'],
+    body: `${group([row({ icon: 'building', cls: 'c-teal', t: esc(b.name), s: `${esc(b.kind)} price list · ${esc(b.state || FIRM.state)} → ${c.inter ? 'IGST' : 'CGST + SGST'}`, act: 'qtParty', v: '<span style="color:var(--tint);font-size:15px">Change</span>' })], 'Quotation to')}
+    ${group([row({ t: 'Quotation no.', v: nextNum(QUOTES.map(x => x.id), 'QT-') }), row({ t: 'Date', v: TODAY + ' 2026' }), v.enq ? row({ t: 'Against enquiry', v: v.enq }) : '', tp ? row({ t: 'TDS attached', v: tp.id }) : '', inp('Valid till', 'qt.valid', v.valid)].filter(Boolean))}
+    ${billLines(v.items, 'qtEdit', 'qtAdd')}
+    ${cost && l0 ? `<div class="kv" style="margin-top:0;margin-bottom:4px"><div><b>${inr(cost)}</b><span>Cost (${tp.id})</span></div><div><b>${inr(l0[3])}</b><span>Rate</span></div><div><b style="color:${l0[3] > cost ? 'var(--g)' : 'var(--r)'}">${Math.round((l0[3] - cost) / l0[3] * 100)}%</b><span>Margin</span></div></div>` : ''}
+    ${group([inp('Discount %', 'qt.disc', v.disc || '', { num: 1, live: 1, ph: '0' }), inp('Freight ₹', 'qt.freight', v.freight || '', { num: 1, live: 1, ph: 'Extra, at actuals' }), inp('Payment', 'qt.pay', v.pay), inp('Delivery', 'qt.del', v.del)], 'Terms')}
+    ${billTot(c, v.disc, 'Quotation total')}
+    <div class="btns"><button class="btn p" data-act="saveQuote" ${v.items.length ? '' : 'disabled style="opacity:.4"'}>${ic('pdf')}Make quotation PDF</button></div><div style="height:30px"></div>`,
+  };
+});
+const quoteDoc = id => {
+  const q = QUOTES.find(x => x.id === id) || QUOTES[0], b = B(q.b), c = qtCalc(q), e = ENQS.find(x => x.q === q.id);
+  return docS(q.id, ['Quotations', '/s/quotes'], `${pHead()}<h4>QUOTATION</h4>
+  <div class="meta">${partyBox('Quotation to', b)}<div><span>Quotation</span><b>${q.id}</b><br>Date ${q.date} 2026<br>Valid till ${esc(q.valid)}${e ? '<br>Your enquiry ' + e.id + ' · ' + e.date : ''}${q.tp ? '<br>TDS ' + q.tp + ' attached' : ''}</div></div>
+  ${pLines(c)}
+  <table class="tsum">${pSum(c, q.disc).map(([a, x]) => `<tr><td>${a}</td><td class="r">${x}</td></tr>`).join('')}<tr class="tot"><td>Total with GST</td><td class="r">${inr(c.total)}</td></tr></table>
+  <div class="words">${inWords(c.total)}</div>
+  <div class="meta" style="margin-top:8px"><div><span>Payment</span>${esc(q.pay)}</div><div><span>Delivery</span>${esc(q.del)}${c.freight ? '' : '<br>Freight extra, at actuals'}</div></div>
+  <div class="foot"><span>${FIRM.phone} · ${FIRM.mail}</span><span class="sign">For AAIRASAFE</span></div>`,
+  ['Quotation', `A4 quotation: many products, HSN, rate, GST (${c.inter ? 'IGST, party outside UP' : 'CGST + SGST, party in UP'}), total in words, payment and delivery terms. When the buyer accepts: proforma invoice or sales order.`],
+  q.st === 'Sent' ? tbar('Quotation', 'quoteWon', q.id, 'Accepted') : docFloat('Quotation ' + q.id));
+};
+
+/* ---------- proforma invoice ---------- */
+R2(/^\/a\/pi$/, () => {
+  const list = PROFORMAS.filter(v => S.pfTab === 'all' || (S.pfTab === 'open' ? v.st !== 'Converted' : v.st === 'Converted'));
+  return {
+    title: 'Proforma invoices', back: ['Accounts', '/a'], tab: 'home', right: nb('plus', 'data-go="/a/pi/new"'),
+    note: ['Proforma invoices', 'For buyers who pay an advance or need a document to raise their PO (Govt / PSU, new parties). Not a tax invoice: it does not go into GST or the party balance. Advance received makes a payment receipt; then it becomes the sales order and, at dispatch, the tax invoice.'],
+    body: `${seg('pfTab', [['open', `Open · ${PROFORMAS.filter(v => v.st !== 'Converted').length}`], ['Converted', 'Converted'], ['all', 'All']])}${list.length ? group(list.map(pfRow)) : '<div class="empty">No proforma invoice</div>'}`,
+  };
+});
+R2(/^\/a\/pi\/new$/, () => {
+  if (FRESH || !S.pf) {
+    const q = Q.get('q') && QUOTES.find(x => x.id === Q.get('q')), o = Q.get('o') && ORD(Q.get('o')), src = q || o;
+    S.pf = src ? { b: src.b, q: q ? q.id : '', o: o ? o.id : '', po: o ? o.po || '' : '', items: src.items.map(l => [l[0], l[1], { ...l[2] }, l[3], l[4]]), disc: q ? q.disc : 0, freight: q ? q.freight : 0, adv: 50, valid: '30 Dec', pay: q ? q.pay : '50% advance with PO, balance before dispatch' }
+      : { b: Q.get('b') || 'b7', q: '', o: '', po: '', items: [], disc: 0, freight: 0, adv: 50, valid: '30 Dec', pay: '50% advance with PO, balance before dispatch' };
+  }
+  const v = S.pf, b = B(v.b), c = pfCalc(v), adv = Math.round(c.total * v.adv / 100);
+  return {
+    title: 'Proforma invoice', back: ['Proforma', '/a/pi'], tab: 'home', large: false, noTabs: true,
+    note: ['New proforma invoice', 'Same form as the tax invoice: party, items, GST (CGST + SGST in UP, IGST outside), discount, freight. Plus the advance to ask for. Made from a quotation or order, it fills itself.'],
+    body: `${group([row({ icon: 'building', cls: 'c-teal', t: esc(b.name), s: `GSTIN ${esc(b.gstin || '—')} · ${esc(b.state || FIRM.state)} → ${c.inter ? 'IGST' : 'CGST + SGST'}`, act: 'pfParty', v: '<span style="color:var(--tint);font-size:15px">Change</span>' })], 'Bill to')}
+    ${group([row({ t: 'Proforma no.', v: nextNum(PROFORMAS.map(x => x.id), 'AS/PI-') }), row({ t: 'Date', v: TODAY + ' 2026' }), v.q ? row({ t: 'Against quotation', v: v.q }) : '', v.o ? row({ t: 'Against order', v: v.o }) : '', inp('Buyer PO no.', 'pf.po', v.po, { ph: 'Optional' }), inp('Valid till', 'pf.valid', v.valid)].filter(Boolean))}
+    ${billLines(v.items, 'pfEdit', 'pfAdd', 'Tap a line to change sizes, rate or GST.')}
+    ${group([inp('Discount %', 'pf.disc', v.disc || '', { num: 1, live: 1, ph: '0' }), inp('Freight ₹', 'pf.freight', v.freight || '', { num: 1, live: 1, ph: '0' })], 'Charges')}
+    <div class="sec-h">Advance</div><div class="chips">${[0, 25, 30, 50, 100].map(n => `<button class="chip ${v.adv === n ? 'on' : ''}" data-act="pfPct" data-v="${n}">${n ? n + '%' : 'None'}</button>`).join('')}</div>
+    ${group([inp('Payment terms', 'pf.pay', v.pay)])}
+    ${billTot(c, v.disc, 'Proforma total', v.adv ? [row({ t: `<b style="color:var(--tint)">Advance to pay now · ${v.adv}%</b>`, v: `<b style="color:var(--tint)">${inr(adv)}</b>` })] : [])}
+    <div class="btns"><button class="btn p" data-act="pfSave" ${v.items.length ? '' : 'disabled style="opacity:.4"'}>${ic('check')}Save & make PDF</button></div><div style="height:30px"></div>`,
+  };
+});
+R2(/^\/doc\/pi\/([^/]+)$/, k => {
+  const v = PF(dec(k)) || PROFORMAS[0], b = B(v.b), c = pfCalc(v), adv = pfAdvAmt(v);
+  return docS(v.id.split('/').pop(), ['Proforma', '/a/pi'], `${pHead()}<h4>PROFORMA INVOICE <small style="font-weight:500;letter-spacing:0;color:#6e6e73">· not a tax invoice</small></h4>
+  <div class="meta">${partyBox('Bill to', b)}<div><span>Proforma</span><b>${v.id}</b><br>Date ${v.date} 2026<br>Valid till ${esc(v.valid)}${v.q ? '<br>Quotation ' + v.q : ''}${v.po ? '<br>Buyer PO ' + esc(v.po) : ''}${v.o ? '<br>Order ' + v.o : ''}</div></div>
+  ${pLines(c)}
+  <table class="tsum">${pSum(c, v.disc).map(([a, x]) => `<tr><td>${a}</td><td class="r">${x}</td></tr>`).join('')}<tr class="tot"><td>Grand total</td><td class="r">${inr(c.total)}</td></tr>${adv ? `<tr class="tot"><td>Advance payable now · ${v.adv}%</td><td class="r">${inr(adv)}</td></tr>` : ''}</table>
+  <div class="words">${inWords(c.total)}</div>
+  <div class="meta" style="margin-top:8px"><div><span>Pay to</span>AAIRASAFE<br>${esc(FIRM.bank)} · IFSC ${esc(FIRM.ifsc)}</div><div><span>Terms</span>${esc(v.pay)}. Tax invoice will be issued at dispatch.</div></div>
+  ${pSign('Accepted by buyer')}`,
+  ['Proforma invoice', `A4 proforma: same layout as the tax invoice, marked “not a tax invoice”, with the advance to pay and AAIRASAFE’s bank details. ${c.inter ? 'Party outside UP → IGST.' : 'Party in UP → CGST + SGST.'} Share on WhatsApp so the buyer can pay or raise the PO.`],
+  tbar('Proforma invoice', 'pfNext', v.id, v.st === 'Awaiting advance' ? 'Advance in' : 'Next', v.st === 'Awaiting advance' ? 'wallet' : 'chevR'));
+});
+
+/* ---------- actions ---------- */
+Object.assign(ACT, {
+  qtParty: () => actionSheet('Quotation to', BUYERS.map(b => [b.name, () => { S.qt.b = b.id; S.qt.items = S.qt.items.map(l => [l[0], l[1], l[2], partyRate(l[0], b.id), l[4]]); refresh(); }])),
+  qtAdd: () => { S.cs0 = { b: S.qt.b, target: 'qt' }; S.apQ = ''; sheet(pickSheet()); },
+  qtEdit: a => { const i = +a.dataset.i; openSz('qt', S.qt.items[i][0], S.qt.items[i], i, S.qt.b); },
+  pfParty: () => actionSheet('Bill to', BUYERS.map(b => [b.name, () => { S.pf.b = b.id; S.pf.items = S.pf.items.map(l => [l[0], l[1], l[2], partyRate(l[0], b.id), l[4]]); refresh(); }])),
+  pfAdd: () => { S.cs0 = { b: S.pf.b, target: 'pf' }; S.apQ = ''; sheet(pickSheet()); },
+  pfEdit: a => { const i = +a.dataset.i; openSz('pf', S.pf.items[i][0], S.pf.items[i], i, S.pf.b); },
+  pfPct: a => { S.pf.adv = +a.dataset.v; refresh(); },
+  apPick: a => { closeOv(true); const t = (S.cs0 && S.cs0.target) || 'iv'; openSz(t, a.dataset.p, null, undefined, t === 'qt' ? S.qt.b : t === 'pf' ? S.pf.b : S.iv.b); },
+  saveQuote: () => {
+    const v = S.qt; if (!v || !v.items.length) return hud('Add a product', 'alert');
+    const id = nextNum(QUOTES.map(x => x.id), 'QT-'), q = { id, b: v.b, date: TODAY, items: v.items, disc: +v.disc || 0, freight: +v.freight || 0, st: 'Sent', tp: v.tp || null, valid: v.valid, pay: v.pay, del: v.del };
+    QUOTES.unshift(q); const e = v.enq && EQ(v.enq); if (e) { e.st = 'Quoted'; e.q = id; }
+    S.qt = null; navR('/doc/quote/' + id); setTimeout(() => banner('Quotation ready', `${id} · ${B(q.b).name} · ${inr(qtCalc(q).total)} with GST`), 600);
+  },
+  quoteWon: a => {
+    const q = QUOTES.find(x => x.id === a.dataset.id); if (!q) return;
+    actionSheet(`${q.id} · buyer accepted`, [
+      ['Make proforma invoice', () => nav('/a/pi/new?q=' + q.id), '', 'file'],
+      ['Make sales order now', () => ACT.qtOrder({ dataset: { id: q.id } }), '', 'bag'],
+      ['Buyer said no', () => { q.st = 'Lost'; const e = ENQS.find(x => x.q === q.id); if (e) { e.st = 'Lost'; e.why = e.why || 'Did not accept the quotation'; } refresh(); hud('Marked lost'); }, 'red', 'x'],
+    ]);
+  },
+  qtOrder: a => {
+    const q = QUOTES.find(x => x.id === a.dataset.id), id = mkOrder(q.b, q.items, { tp: q.tp, disc: q.disc }); q.st = 'Accepted'; q.o = id;
+    const e = ENQS.find(x => x.q === q.id); if (e) { e.st = 'Won'; e.o = id; }
+    navR('/s/order/' + id); setTimeout(() => banner('Sales order made', `${id} · ${B(q.b).name} · from ${q.id}`), 600);
+  },
+  pfSave: () => {
+    const v = S.pf; if (!v.items.length) return;
+    const id = nextNum(PROFORMAS.map(x => x.id), 'AS/PI-'), pf = { id, b: v.b, date: TODAY, q: v.q, o: v.o, po: v.po, items: v.items, disc: +v.disc || 0, freight: +v.freight || 0, adv: v.adv, valid: v.valid, pay: v.pay, st: v.adv ? 'Awaiting advance' : 'Issued' };
+    PROFORMAS.unshift(pf); const q = v.q && QUOTES.find(x => x.id === v.q); if (q) q.st = 'Accepted';
+    S.pf = null; navR('/doc/pi/' + enc(id)); setTimeout(() => banner('Proforma invoice ready', `${id} · ${inr(pfCalc(pf).total)}${pf.adv ? ' · advance ' + inr(pfAdvAmt(pf)) : ''}`), 700);
+  },
+  pfNext: a => {
+    const v = PF(a.dataset.id); if (!v) return; const adv = pfAdvAmt(v), opts = [];
+    if (v.st === 'Awaiting advance') opts.push([`Advance received · ${inr(adv)}`, () => ACT.pfAdvIn({ dataset: { id: v.id } }), '', 'wallet']);
+    opts.push(v.o ? [`Open order ${v.o}`, () => nav('/s/order/' + v.o), '', 'bag'] : ['Make sales order', () => ACT.pfOrder({ dataset: { id: v.id } }), '', 'bag']);
+    opts.push(['Make tax invoice', () => nav('/a/inv/new?pf=' + enc(v.id)), '', 'receipt']);
+    actionSheet(v.id, opts);
+  },
+  pfAdvIn: a => {
+    const v = PF(a.dataset.id), amt = pfAdvAmt(v), id = nextNum(PAYMENTS.map(p => p.id), 'RC-');
+    PAYMENTS.unshift({ id, b: v.b, date: TODAY, amt, mode: 'NEFT', ref: 'Advance · ' + v.id }); B(v.b).bal -= amt; v.st = 'Advance received'; v.rc = id;
+    refresh(); banner('Advance received', `${inr(amt)} from ${B(v.b).name} · receipt ${id}`);
+  },
+  pfOrder: a => {
+    const v = PF(a.dataset.id), q = v.q && QUOTES.find(x => x.id === v.q), id = mkOrder(v.b, v.items, { po: v.po, tp: q && q.tp, disc: v.disc });
+    v.o = id; v.st = 'Converted'; if (q) { q.st = 'Accepted'; q.o = id; const e = ENQS.find(x => x.q === q.id); if (e) { e.st = 'Won'; e.o = id; } }
+    navR('/s/order/' + id); setTimeout(() => banner('Sales order made', `${id} · from proforma ${v.id}`), 600);
+  },
+});
+Object.assign(S, { qtTab: 'Sent', pfTab: 'open' });
+
 INDEX.splice(0, INDEX.length,
   ['Start', [['Welcome', '/login'], ['Sign in', '/signin'], ['Home', '/'], ['Low stock', '/low']]],
   ['Store (no sign-in)', [['Store', '/shop'], ['Arc flash', '/shop/c/arc'], ['Product', '/shop/p/AS-AF-KIT40'], ['Send enquiry', '/shop/ask/AS-AF-KIT40']]],
   ['Tech Pack Studio (AI)', [['Studio', '/tp'], ['New · from words', '/tp/new?from=text'], ['Editor (draft)', '/tp/TP-0022'], ['TDS for buyer', '/doc/tds/TP-0021'], ['Tech pack for factory', '/doc/tpk/TP-0021']]],
-  ['Sales', [['Sales', '/s'], ['Parties', '/s/buyers'], ['Party profile', '/s/buyer/b6'], ['Take order', '/s/order/new?b=b6'], ['Sales orders', '/s/orders'], ['Order detail', '/s/order/SO-2025'], ['Order receipt', '/doc/order/SO-2033'], ['Delivery challan (new)', '/s/dc/new?o=SO-2025'], ['Challans', '/s/dc'], ['Challan PDF', '/doc/dc/' + enc('AS/DC-0091')], ['Visits & beat', '/s/visits'], ['Daily sales report', '/s/dpr'], ['Enquiries', '/s/enq'], ['Quotations', '/s/quotes'], ['Products', '/s/prices']]],
-  ['Accounts', [['Accounts', '/a'], ['Tax invoices', '/a/inv'], ['New tax invoice', '/a/inv/new?o=SO-2025'], ['Tax invoice PDF', '/doc/inv/' + enc('AS/26-27/0148')], ['Payment in', '/a/rc/new?b=b2'], ['Receipt PDF', '/doc/rc/RC-0311'], ['Udhari', '/a/due'], ['Party ledger', '/a/ledger/b6'], ['Purchases', '/a/pur'], ['Pay suppliers', '/a/pay'], ['Expenses', '/a/exp'], ['GST summary', '/a/gst'], ['Reports', '/a/reports'], ['Documents', '/docs']]],
+  ['Sales', [['Sales', '/s'], ['Parties', '/s/buyers'], ['Party profile', '/s/buyer/b6'], ['Take order', '/s/order/new?b=b6'], ['Sales orders', '/s/orders'], ['Order detail', '/s/order/SO-2025'], ['Order receipt', '/doc/order/SO-2033'], ['Delivery challan (new)', '/s/dc/new?o=SO-2025'], ['Challans', '/s/dc'], ['Challan PDF', '/doc/dc/' + enc('AS/DC-0091')], ['Visits & beat', '/s/visits'], ['Daily sales report', '/s/dpr'], ['Enquiries', '/s/enq'], ['Quotations', '/s/quotes'], ['New quotation', '/s/quote/new?enq=EQ-118'], ['Quotation PDF', '/doc/quote/QT-0412'], ['Products', '/s/prices']]],
+  ['Accounts', [['Accounts', '/a'], ['Tax invoices', '/a/inv'], ['New tax invoice', '/a/inv/new?o=SO-2025'], ['Tax invoice PDF', '/doc/inv/' + enc('AS/26-27/0148')], ['Proforma invoices', '/a/pi'], ['New proforma', '/a/pi/new?q=QT-0412'], ['Proforma PDF', '/doc/pi/' + enc('AS/PI-0021')], ['Payment in', '/a/rc/new?b=b2'], ['Receipt PDF', '/doc/rc/RC-0311'], ['Udhari', '/a/due'], ['Party ledger', '/a/ledger/b6'], ['Purchases', '/a/pur'], ['Pay suppliers', '/a/pay'], ['Expenses', '/a/exp'], ['GST summary', '/a/gst'], ['Reports', '/a/reports'], ['Documents', '/docs']]],
   ['Production', [['Production', '/p'], ['Order tracker', '/p/order/SO-2031'], ['Fabric & trims', '/p/stock'], ['Purchase orders', '/p/po'], ['PO to approve', '/p/po/PO-0061'], ['PO PDF', '/doc/po/PO-0060'], ['Finished goods', '/p/fg'], ['Daily production', '/p/daily'], ['Job-work challan', '/s/dc/new?t=jw'], ['Suppliers', '/p/sup'], ['Test reports', '/c']]],
   ['Everyone', [['Tasks', '/tasks'], ['Alerts', '/alerts'], ['Me', '/me'], ['Users & access', '/me/users'], ['Price lists', '/me/prices'], ['Firm details', '/me/firm'], ['Custom fields', '/me/fields']]],
 );

@@ -245,7 +245,7 @@ function guessProd(tp) {
   const set = tp.type !== 'coverall', f = tp.spec.fab;
   return { 'f-470': set ? 'AS-E3-S47' : 'AS-E3-C47', 'f-t35': set ? 'AS-TFR-S35' : 'AS-TFR-C35', 'f-t24': set ? 'AS-TFR-S24' : 'AS-TFR-C24', 'f-moda': set ? 'AS-AF-S08' : 'AS-AF-C08', 'f-ifr': set ? 'AS-IFR-SA' : 'AS-IFR-CA', 'f-cot': 'AS-CC-001' }[f] || 'AS-TFR-C24';
 }
-const tpPrice = tp => { const q = QUOTES.find(x => x.tp === tp.id); return q ? q.items[0][2] : PR(guessProd(tp)).price; };
+const tpPrice = tp => { const q = QUOTES.find(x => x.tp === tp.id); return q ? q.items[0][3] : PR(guessProd(tp)).price; };
 const noRep = tp => tp.spec.stds.filter(([s]) => !repFor(s, tp.spec.fab));
 const careText = sp => sp.fr === 'Inherent' ? 'Wash at up to 75 °C. No bleach. Tumble dry low. The FR is in the fibre and does not wash out.' : sp.fr === 'Not FR' ? 'Wash at 40 °C. No bleach. This garment is not flame resistant.' : 'Wash at up to 60 °C. No bleach, no fabric softener. Tumble dry low. Do not starch.';
 
